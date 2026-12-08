@@ -114,12 +114,13 @@ scanscribe's contracts live in that loop:
 - pypdfium2 rendering at `--dpi`.
 
 Calling the model per page through Transformers keeps them. `docling-core`, a small pydantic
-package, still does the decoding and exporting, so no DocTags parsing is hand-written.
-Phase 01 runs both paths on the self-made set. If the converter is clearly better (more than 1 pp
+package, still does the decoding and exporting, so no DocLang parsing is hand-written.
+When a Docling release supports this model (none did at phase 01 task 1.1), phase 01 runs
+both paths on the self-made set. If the converter is clearly better (more than 1 pp
 WER or 5 pp on any R16 measure), the plan returns to `update`.
 
-Also rejected: vLLM (a serving stack, out of scope) and a hand-written DocTags parser
-(`docling-core` already decodes DocTags).
+Also rejected: vLLM (a serving stack, out of scope) and a hand-written DocLang parser
+(`docling-core` already decodes DocLang).
 
 ## Thresholds
 
@@ -147,6 +148,8 @@ Phase 01 adds `docs/demos/2026-12-08-docling-check/`:
   structure (headings with levels, paragraph order, footnotes, table cells, equations). It covers
   one-column and two-column layouts, English and Spanish, and phone-screenshot sizes. It reuses
   the sentence lists and fonts of `2026-11-16-ocr-check/make_pages.py`.
+  It also writes `pages.pdf`, an image-only PDF of the same pages in the same order, so a PDF run
+  and an image-folder run share one `truth.json`.
 - `score.py`: extends the 2026-11-16 word scorer. On text-format output (`--- Page N ---`) it
   measures WER, CER, inserted words and repeated lines. On JSON-format output it measures the
   R16 structure scores against `truth.json`. Phase 01 feeds it the prototype script's output;

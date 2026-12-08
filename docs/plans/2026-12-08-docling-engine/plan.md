@@ -3,7 +3,7 @@ title: Granite Docling 500M as a second, selectable engine
 status: in-progress
 created: 2026-12-08
 updated: 2026-12-08
-design_review: { status: passed, rounds: 2, last: 2026-12-08 }
+design_review: { status: changes-requested, rounds: 2, last: 2026-12-08 }
 approved: 2026-12-08
 adr_review: null
 ---
@@ -51,7 +51,7 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
 - The Granite Docling 2B model, or any setting to pick a model variant.
 - Changes inside `scanscribe-mcp`, `mx-knowledge` or `study-book-chapter`. Their owners adopt the
   new output from a tag.
-- A plugin framework, a web UI, an inference server, vLLM or MLX back ends, a DocTags parser (D4).
+- A plugin framework, a web UI, an inference server, vLLM or MLX back ends, a DocLang parser (D4).
 - A wall-clock limit per page, or detecting repeated lines at run time (D6).
 
 ## Terms
@@ -63,7 +63,8 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
   report the chosen device (D8): to the optional `on_device` callback when one is given,
   otherwise as a `Using device:` line on stderr, as `load_engine` does today.
 - **The model**: `ibm-granite/granite-docling-v2-500m` on Hugging Face, pinned to one revision.
-- **DocTags**: the model's output markup, which names each page element and its box.
+- **DocLang**: the model's output markup, an XML vocabulary that names each page element, its box
+  and its reading order. It succeeds DocTags, the format of earlier Docling models.
 - **Page source**: `open_source` opens a PDF or image folder as a `PageSource`, which renders
   pages one at a time. **Check-first**: it validates every page before any engine loads, and
   raises `InputError` (exit 1) for a bad one.
@@ -81,7 +82,7 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
 - **Fake Docling engine**: a test double in `tests/conftest.py` that returns scripted blocks, can
   mark pages truncated and counts model builds. CI uses it and never installs the model.
 - **Self-made set**: generated benchmark pages with known text and structure, committed with
-  their generator. **Local set**: about 20 real pages in the owner's `in/` folder, with ground
+  their generator, as page images and as one image-only PDF with the same pages. **Local set**: about 20 real pages in the owner's `in/` folder, with ground
   truth the owner checks by hand; only counts leave the machine. The **local chapter** is one
   9-page English chapter from it.
 - **`score.py`**: the benchmark scorer (notes.md#benchmark-kit). On text output it measures WER
@@ -147,8 +148,8 @@ This includes the Markdown and HTML that `docling-core` renders.
 
 ### R9 · Engine packages are imported only by their adapter, only when loading
 
-Each engine's packages must be imported only by its own adapter: `torch`, `transformers` and
-`docling_core` by the Docling one, `paddle` and `paddleocr` by the Paddle one. The test
+Each engine's packages must be imported only by its own adapter: `torch`, `torchvision`,
+`transformers` and `docling_core` by the Docling one, `paddle` and `paddleocr` by the Paddle one. The test
 session's end-of-session check enforces it.
 - **Given** the test session, **when** it ends, **then** none of those modules was imported for real.
 
@@ -262,18 +263,20 @@ Phase 02 ships the text format, phase 03 the others. Rejected: a method per form
 
 ### D4 · Run the model with Transformers; decode and export with `docling-core`
 
-The adapter sends each page image to the model through Hugging Face Transformers, as the model
-card shows, and decodes the DocTags into a one-page `DoclingDocument` with `docling-core`, which
-also renders that page's Markdown and HTML. Rejected: Docling's `DocumentConverter` (it owns the
-page loop, bypassing check-first, progress and cancellation), vLLM and a hand-written DocTags
-parser. Phase 01 compares the converter; the threshold that would reopen this is in
-notes.md#d4.
+The adapter runs the model through Hugging Face Transformers, as the model card shows: per
+page, the density router picks the coarse or fine route, then generation runs with the
+`<doclang>` prompt. The model is loaded and then moved with `.to(device)`, so `accelerate` is not
+needed. `docling-core`'s `DocLangDocDeserializer` decodes the DocLang into a one-page
+`DoclingDocument`, which also renders that page's Markdown and HTML. Rejected: Docling's
+`DocumentConverter` (it owns the page loop, bypassing check-first, progress and cancellation),
+vLLM and a hand-written DocLang parser. Phase 01 compares the converter when a Docling release
+supports this model; the threshold that would reopen this is in notes.md#d4.
 
 ### D5 · `docling` is a third extra that conflicts with `cpu` and `gpu`
 
 An environment holds exactly one of Paddle-GPU, Paddle-CPU or Docling. The `[tool.uv] conflicts`
-rule lists all three extras. PyTorch comes from PyPI, whose Linux wheels run on CUDA and on the
-CPU. On Windows PyPI's PyTorch is CPU-only, so Docling runs on the CPU there; the README says so.
+rule lists all three extras. PyTorch and `torchvision` come from PyPI, whose Linux wheels (CUDA 13.2 as of
+phase 01) run on CUDA and on the CPU. On Windows PyPI's PyTorch is CPU-only, so Docling runs on the CPU there; the README says so.
 Rejected: Docling alongside Paddle (two CUDA stacks in one environment; owner's choice,
 2026-12-08); separate `docling-gpu` and `docling-cpu` extras (one PyTorch wheel covers both).
 
@@ -331,7 +334,8 @@ code would contradict two accepted ADRs from phase 02 on).
 ## Assumptions
 
 - The model stack supports Python 3.11 and 3.12. Phase 01 confirms it.
-- PyPI's PyTorch wheel runs on the owner's driver (CUDA 12.x). Phase 01 confirms it.
+- PyPI's PyTorch wheel runs on the owner's driver. Verified in phase 01: CUDA 13.2 with driver
+  610.43.03.
 - `CHANGELOG.md` doesn't exist yet. Phase 03 creates it, starting with this change.
 
 ## Risks
@@ -342,7 +346,7 @@ code would contradict two accepted ADRs from phase 02 on).
   phase 02. The options are: allow batching (D6), relax R17 with the owner, or stop the plan.
 - The model misses R14 to R20 in phase 04 → it ships as experimental (D9), and the plan returns
   to `update` before close.
-- Upstream changes DocTags or the `docling-core` API → pinned model revision (D7) and a pinned
+- Upstream changes DocLang or the `docling-core` API → pinned model revision (D7) and a pinned
   `docling-core` range in the lock.
 - A test imports the real PyTorch stack → the session-end check covers it (R9).
 - The PyTorch download is large on CPU-only machines → the README says so; `cpu` Paddle is
@@ -399,3 +403,8 @@ None.
 | 04 | Evaluation and release | R14–R17, R19, R20 | draft | 0/9 |
 
 ## Decision log
+
+- 2026-12-08 · phase 01 task 1.1 · The model emits DocLang, not DocTags; D4 decodes it with
+  `DocLangDocDeserializer`, runs the density router per page and loads with `.to(device)`. D5 adds
+  `torchvision`; PyPI's PyTorch is CUDA 13.2. R9 covers `torchvision`. Task 3.2 compares the
+  converter only if a Docling release supports the model. The self-made set gains a PDF.

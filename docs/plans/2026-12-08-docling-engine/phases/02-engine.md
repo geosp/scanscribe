@@ -5,7 +5,7 @@ status: approved
 branch: null
 base: null
 delivers: [R1, R2, R3, R4, R9, R10, R11, R12, R13, R18, R21]
-design_review: { status: passed, rounds: 2, last: 2026-12-08 }
+design_review: { status: changes-requested, rounds: 2, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: 2026-12-08
 ---
@@ -24,7 +24,8 @@ before.
 ### 1. Packaging
 
 - [ ] 1.1 Add the `docling` extra and extend `[tool.uv] conflicts` to all three extras (D5).
-  Add `torch`, `torch.*`, `transformers`, `transformers.*`, `docling_core` and `docling_core.*`
+  Add `torch`, `torch.*`, `torchvision`, `torchvision.*`, `transformers`, `transformers.*`,
+  `docling_core` and `docling_core.*`
   to the mypy `ignore_missing_imports` override. Re-lock. Verify: `uv lock --check`; `uv sync
   --extra docling` and `--extra gpu` each install on their own; combining them is refused;
   `uv run mypy` passes on the base install; the PR's `licenses` job result is recorded, and if it
@@ -37,13 +38,13 @@ before.
   construction and immutability; mypy; no import cycle.
 - [ ] 2.2 Add the fake Docling engine to `tests/conftest.py`, reusing `FakeEngine`'s colour
   scheme, with options for blocks, truncation and a model-build counter. Extend the session-end
-  check to `torch`, `transformers` and `docling_core` (R9). Verify: the inner-session leak test in
+  check to `torch`, `torchvision`, `transformers` and `docling_core` (R9). Verify: the inner-session leak test in
   `tests/test_entry_point.py` covers one of the new modules.
 
 ### 3. Adapter, loader and library calls
 
 - [ ] 3.1 Add `docling_engine.py`: device resolution (D8), the pinned model load (D7), per-page
-  generation with the cap (D6, R11), DocTags decoding and `PageResult` building (D4). A page whose
+  density routing and generation with the cap (D6, R11), DocLang decoding and `PageResult` building (D4). A page whose
   cut-off output won't decode gets no blocks and stays `truncated` (R11). Model calls send stdout to
   stderr, as `paddle_engine.py` does (ADR-0001). Verify: unit tests with fake `torch`,
   `transformers` and `docling_core` modules, like `fake_paddle`, including a decoder that raises.
