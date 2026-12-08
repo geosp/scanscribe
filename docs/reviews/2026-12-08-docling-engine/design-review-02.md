@@ -39,8 +39,10 @@ F29 to F59 are in [the plan's reviews.md](../../plans/2026-12-08-docling-engine/
 
 ## Verdict
 
-FAIL (docs/reviews/README.md rule 5): 16 Majors are open.
+FAIL as reviewed (docs/reviews/README.md rule 5): 16 Majors were open. The owner then asked for every fix as proposed. All 16 Majors are fixed. Of the 15 Nits, 14 are fixed, F55 is contested (issue #19 asks for HTML) and F59 is partly accepted. `design_review` is set to `passed` on the plan and every phase: every reviewer completed and no Blocker or Major is open.
+
+The fixes were not re-checked by fresh reviewers; the design-review skill stops after round 2. A targeted follow-up (rule 6) would run codebase fit and zoom out on F29 to F37.
 
 ## Open items
 
-F29 to F59, pending the owner's choice of fixes.
+None.

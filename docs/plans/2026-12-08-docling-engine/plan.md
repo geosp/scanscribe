@@ -3,7 +3,7 @@ title: Granite Docling 500M as a second, selectable engine
 status: draft
 created: 2026-12-08
 updated: 2026-12-08
-design_review: { status: changes-requested, rounds: 2, last: 2026-12-08 }
+design_review: { status: passed, rounds: 2, last: 2026-12-08 }
 approved: null
 adr_review: null
 ---
@@ -12,21 +12,21 @@ adr_review: null
 
 ## Summary
 
-scanscribe's only engine, PaddleOCR, returns flat lines of text. Issue #19 adds an optional second
-engine, Granite Docling V2 500M, which returns each page's structure in reading order:
-- `--engine docling` picks it; Paddle stays the default and unchanged (R1, R2). With Docling,
-  `--columns` above 1 and `--lang` are rejected (R4).
-- A new `docling` extra installs it, never alongside Paddle's `gpu` or `cpu` extras (D5).
-- `--format markdown|json|html` gives structured output, from Docling only (R5).
-- New API: `DocumentEngine`, `load_document_engine`, `extract`, `export_document` and the result
-  types (D1 to D3), experimental and outside semver until Docling passes phase 04 (D9).
+Issue #19 adds Granite Docling V2 500M, a local model that returns each page's structure, beside
+PaddleOCR, which returns flat text. Paddle stays the default and unchanged (R1).
+- `--engine docling` picks it, rejecting `--columns` above 1 and an explicit `--lang` (R2, R4).
+  Its own `docling` extra never installs beside Paddle's `gpu` or `cpu` (D5).
+- `--format text` (default) works with both; `markdown|json|html` with Docling only (R5).
+- Runs offline once the model is cached (R12, R21).
+- New API: `DocumentEngine`, `extract`, `export_document` and others (D1 to D3), experimental (D9).
 
-Phase 01 prototypes and builds a benchmark, 02 adds the engine with text output, 03 the
-structured formats; 04 scores Docling (R14 to R20). If it fails, it ships as experimental.
+Phase 01 builds a benchmark and checks VRAM and speed (R17); 02 adds the engine with text output;
+03 the structured formats; 04 scores Docling (R14 to R17, R19, R20). A phase 01 miss returns the
+plan to `update`; a phase 04 miss ships Docling as experimental and returns it to `update`.
 
 ```text
-open_source ─> load_engine          ─> ocr_source ─> format_pages                    (paddle, default)
-open_source ─> load_document_engine ─> extract    ─> export_document: text|md|json|html  (docling)
+open_source ─> load_engine          ─> ocr_source     ─> format_pages                       (paddle, default)
+open_source ─> load_document_engine ─> extract_source ─> export_document: text|md|json|html  (docling)
 ```
 
 Main risk: the model loops or invents text on hard pages; the token cap (D6), the truncation flag
@@ -60,7 +60,8 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
   strip of a page and returns text lines. `gpu` and `cpu` are its two install extras.
 - **Docling engine**: the new engine, a `DocumentEngine` built by `load_document_engine`, running
   the model. Its `read_page` method reads one whole page and returns a `PageResult`. Both loaders
-  pass the chosen device name to an optional `on_device` callback, else print it (D8).
+  report the chosen device (D8): to the optional `on_device` callback when one is given,
+  otherwise as a `Using device:` line on stderr, as `load_engine` does today.
 - **The model**: `ibm-granite/granite-docling-v2-500m` on Hugging Face, pinned to one revision.
 - **DocTags**: the model's output markup, which names each page element and its box.
 - **Page source**: `open_source` opens a PDF or image folder as a `PageSource`, which renders
@@ -68,8 +69,11 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
   raises `InputError` (exit 1) for a bad one.
 - **Pipeline calls**: `ocr_source` runs a Paddle engine over a page source and returns each
   page's lines; `format_pages` joins them into page-marked text (`--- Page N ---`); `transcribe`
-  does both in one call. `on_page(number, total)` is called once per page, for progress and
-  cancellation.
+  does both in one call. `extract_source` and `extract` are their Docling counterparts (D3). A
+  **job** is one such call over one input. `on_page(number, total)` is called once per page, for
+  progress and cancellation.
+- **Atomic output write**: the CLI writes to a temporary file and renames it into place
+  (`write_atomic`), so a failed run leaves an existing output unchanged.
 - **Block**: one page element in a result: its kind (heading, paragraph, list item, table,
   equation, caption, footnote, page header, page footer, picture), text, reading-order index, and,
   when the engine gives them, heading level, table cells and box.
@@ -80,11 +84,15 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
   their generator. **Local set**: about 20 real pages in the owner's `in/` folder, with ground
   truth the owner checks by hand; only counts leave the machine. The **local chapter** is one
   9-page English chapter from it.
-- **CER / WER**: character and word error rate, after the alignment that the benchmark's
-  `score.py` uses (notes.md#benchmark-kit).
+- **`score.py`**: the benchmark scorer (notes.md#benchmark-kit). On text output it measures WER
+  (word error rate), the inserted-word rate (output words absent from the ground truth) and lines
+  repeated in a row. On JSON output it measures R16's structure scores against the ground truth.
+  It prints counts only.
 - **Downstream tools**: `scanscribe-mcp` and `mx-knowledge` call the library API;
   `study-book-chapter` reads the text output.
 - **`update`**: the plan step that revises an approved plan and sends it back to design review.
+- **The owner**: the repository owner, who merges PRs, checks the local set's ground truth and
+  runs the manual checks. **Decision log**: `docs/decision-log.md`.
 
 ## Requirements
 
@@ -92,8 +100,8 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
 
 A run that sets neither `--engine` nor `--format`, and every existing public call, must behave
 exactly as before.
-- **Given** the existing test suite, **when** it runs unchanged after every phase, **then** it passes.
-- **Given** a Paddle install and the self-made set, **when** the same command runs before and after this plan, **then** the outputs are byte-identical.
+- **Given** the existing test suite, **when** it runs after every phase, **then** it passes; only the pinned lists in `tests/test_entry_point.py` (`PUBLIC_API`, `NO_PADDLE_SCRIPT`) gain entries.
+- **Given** a Paddle install (`gpu` or `cpu`) and the self-made set, **when** the same command runs before and after this plan, **then** the output is byte-identical to that extra's baseline.
 
 ### R2 · `--engine docling` selects the Docling engine
 
@@ -105,7 +113,7 @@ exactly as before.
 When the selected engine isn't installed, scanscribe must exit 1 with one line naming how to get
 a working engine.
 - **Given** no `docling` extra, **when** `--engine docling` runs, **then** the line names `uv sync --extra docling` and no output file is written.
-- **Given** only the `docling` extra, **when** scanscribe runs without `--engine`, **then** the line names the `gpu` and `cpu` install commands and `--engine docling`.
+- **Given** only the `docling` extra, **when** scanscribe runs without `--engine`, **then** the CLI's line names the `gpu` and `cpu` install commands and `--engine docling`; the library's `EngineMissingError` message stays as it is.
 
 ### R4 · Options Docling can't honor are rejected before OCR
 
@@ -134,12 +142,14 @@ Every format must mark where each source page starts and carry that page's numbe
 ### R8 · Structure is never invented
 
 A block kind, box or table cell must appear in the output only when the engine produced it.
+This includes the Markdown and HTML that `docling-core` renders.
 - **Given** a page the engine returns as paragraphs only, **when** it is exported, **then** the output has no headings, tables or boxes for it.
 
 ### R9 · Engine packages are imported only by their adapter, only when loading
 
 Each engine's packages must be imported only by its own adapter: `torch`, `transformers` and
-`docling_core` by the Docling one, `paddle` and `paddleocr` by the Paddle one.
+`docling_core` by the Docling one, `paddle` and `paddleocr` by the Paddle one. The test
+session's end-of-session check enforces it.
 - **Given** the test session, **when** it ends, **then** none of those modules was imported for real.
 
 ### R10 · The model is loaded once per engine
@@ -150,12 +160,14 @@ One `DocumentEngine` must reuse its loaded model for every page and every `extra
 ### R11 · Runaway pages are capped and flagged
 
 Generation for one page must stop at the token cap (D6), and the page must be marked `truncated`.
+If `docling-core` can't decode the cut-off output, the page has no blocks and stays `truncated`.
 - **Given** a fake model that never stops, **when** a page is read, **then** the page is `truncated` and the run continues with the next page.
+- **Given** a decoder that raises on a truncated page, **when** the page is read, **then** it has no blocks, is `truncated`, and the next page is read.
 
 ### R18 · The CLI reports truncated pages
 
 The CLI must print one stderr line per truncated page, naming its number. The library never
-prints.
+prints truncation notices, and the text format marks them only on stderr.
 - **Given** the fake Docling engine truncating page 2, **when** the CLI converts 3 pages, **then** stderr names page 2 and the output holds all 3 pages.
 
 ### R12 · Inference is local and works offline once cached
@@ -173,14 +185,15 @@ line saying the model must be downloaded once online.
 
 With Docling, inputs, page order, progress, cancellation, errors, check-first and the atomic
 output write must behave as they do with Paddle.
-- **Given** a bad page in a folder, **when** `--engine docling` runs, **then** it fails with `InputError` before the model loads.
+- **Given** a bad page in a folder, **when** the CLI runs with `--engine docling`, **then** it fails with `InputError` before the document engine factory is called.
 - **Given** a 3-page input, **when** `extract` runs, **then** `on_page` is called for pages 1, 2, 3 in order and the result holds them in that order.
 - **Given** `on_page` raising on page 2, **when** `extract` runs, **then** the error propagates and the source is closed.
 - **Given** an existing output and a failure on page 2, **when** the CLI runs, **then** the output file is unchanged.
 
 ### R14 · Docling's text accuracy is close to Paddle's
 
-On each set, Docling's WER must be at most 1 percentage point above Paddle's.
+On each set, Docling's WER must be at most 1 percentage point above Paddle's. Each engine runs
+in its own environment (D5), and `score.py` compares the saved outputs.
 - **Given** both engines on the self-made set and on the local set, **when** `score.py` runs, **then** the gap is ≤ 1 pp on each set.
 
 ### R19 · Docling's text accuracy is high on its own
@@ -196,7 +209,7 @@ On each set, words in Docling's output that aren't in the ground truth must be �
 ### R20 · Docling never loops on a page
 
 No page in Docling's output may repeat a line more than twice in a row.
-- **Given** Docling's output on both sets, **when** the repeat check runs, **then** it finds no page.
+- **Given** Docling's output on both sets, **when** `score.py` counts repeated lines, **then** it finds no page.
 
 ### R16 · Docling recovers structure
 
@@ -209,7 +222,9 @@ On the self-made set, Docling must reach each of these:
 
 ### R17 · Docling fits the owner's machine
 
-On the local chapter, Docling must stay within these limits.
+On the local chapter, Docling must stay within these limits, first in phase 01 and again in
+phase 04. The warm rate counts pages after the first, with the model loaded; a cached cold load
+runs from process start to the first page, with the weights already downloaded.
 - **Given** the RTX 3060 12 GB, **when** it runs, **then** peak VRAM is ≤ 8 GB, the warm rate is ≥ 0.5 pages/s and a cached cold load takes ≤ 60 s.
 - **Given** the CPU, **when** it runs, **then** it finishes in ≤ 30 min.
 
@@ -219,9 +234,9 @@ On the local chapter, Docling must stay within these limits.
 
 `DocumentEngine`, beside `OcrEngine` in `engine.py`, has one method, `read_page(image,
 page_number) -> PageResult`. `load_document_engine(device, *, on_device)` imports the adapter
-only when called (ADR-0001). The Docling engine has no `recognize`: text output always goes
-through `extract` and `export_document`, so the truncation flag survives and no page is cut into
-columns. The CLI gets a second, keyword-only factory, `run(argv, engine_factory, *,
+only when called (ADR-0001). The Docling engine has no `recognize`, so text output always goes
+through `extract_source` and `export_document`. That keeps the truncation flag and never cuts a
+page into columns. The CLI gets a second, keyword-only factory, `run(argv, engine_factory, *,
 document_engine_factory=load_document_engine)`; tests pass the fake there. This departs from
 ADR-0001 (Open questions). Rejected alternatives: notes.md#d1
 
@@ -229,15 +244,18 @@ ADR-0001 (Open questions). Rejected alternatives: notes.md#d1
 
 `DocumentResult(engine, model_revision, pages)`, `PageResult(number, blocks, truncated, markdown,
 html)`, `Block(kind, text, order, level, rows, bbox)` and `BBox` are frozen dataclasses in the
-base install. Fields an engine can't fill stay `None` (R8). A block's page number is its
-`PageResult.number`; the JSON export writes it on each block (R7). Rejected: exposing
+base install. Fields an engine can't fill stay `None` (R8). A block's page number comes from its
+`PageResult` (R7). Rejected: exposing
 `docling_core`'s `DoclingDocument` (ties the public API to an upstream schema and puts that
 package in the base install). Details: notes.md#d2
 
-### D3 · `extract` and `export_document` mirror `ocr_source` and `format_pages`
+### D3 · `extract_source`, `extract` and `export_document` mirror `ocr_source`, `transcribe` and `format_pages`
 
-`extract(path, engine, *, dpi, on_page) -> DocumentResult` opens the source check-first, calls
-`on_page` for each page, and returns typed pages. `export_document(result, format) -> str` lives
+`extract_source(source, engine, *, on_page) -> DocumentResult` reads an open page source page by
+page, calling `on_page` for each. `extract(path, engine, *, dpi, on_page)` opens the source
+check-first and calls it. The CLI, like the Paddle path, opens the source, then builds the engine,
+then calls `extract_source`, so a bad page fails before the model loads (R13). There is no
+Docling `transcribe`: `export_document(extract(...), "text")` is that call. `export_document(result, format) -> str` lives
 in `output.py` beside `format_pages`; its text format reuses `format_pages` on the block texts.
 Phase 02 ships the text format, phase 03 the others. Rejected: a method per format on
 `DocumentResult` (four names to freeze instead of one).
@@ -255,7 +273,8 @@ notes.md#d4.
 
 An environment holds exactly one of Paddle-GPU, Paddle-CPU or Docling. The `[tool.uv] conflicts`
 rule lists all three extras. PyTorch comes from PyPI, whose Linux wheels run on CUDA and on the
-CPU. Rejected: Docling alongside Paddle (two CUDA stacks in one environment; owner's choice,
+CPU. On Windows PyPI's PyTorch is CPU-only, so Docling runs on the CPU there; the README says so.
+Rejected: Docling alongside Paddle (two CUDA stacks in one environment; owner's choice,
 2026-12-08); separate `docling-gpu` and `docling-cpu` extras (one PyTorch wheel covers both).
 
 ### D6 · One page at a time, capped at 8,192 new tokens
@@ -263,15 +282,17 @@ CPU. Rejected: Docling alongside Paddle (two CUDA stacks in one environment; own
 The engine reads pages one by one and stops generating at 8,192 new tokens per page; phase 01
 confirms the figure on the densest self-made page. A job holds only its finished `PageResult`s,
 and cancellation stays between pages (ADR-0002). The cap bounds tokens, not time: phase 01
-measures the CPU's worst case and the README states it. Rejected: batching (more memory; adopted
-only through `update` if phase 01 shows ≥ 1.5× the warm rate within R17's VRAM limit); a
-wall-clock limit or a run-time repeat check (the cap plus R20's scoring are enough for now).
+measures the CPU's worst case and the README states it. Rejected: batching, which uses more
+memory; the plan adopts it only through `update`, and only if phase 01 shows ≥ 1.5× the warm rate
+within R17's VRAM limit. Also rejected: a wall-clock limit or a run-time repeat check, because
+the cap plus R20's scoring are enough for now.
 
 ### D7 · Pin the model revision in code; download only the weights
 
 The adapter loads the model at a fixed Hugging Face commit, recorded in phase 01. On first use
-Hugging Face downloads the weights into the user's cache; page images go only to the local
-model (R12). Changing the revision needs a new benchmark run and a decision-log line. Rejected:
+Hugging Face downloads the weights into the user's cache; nothing else is fetched (R12). Phase 01
+records whether loading needs `trust_remote_code`; if it does, the pinned revision also fixes the
+code that runs on load. Changing the revision needs a new benchmark run and a decision-log line. Rejected:
 `main` (results could change with no change to scanscribe).
 
 ### D8 · Device names stay scanscribe's
@@ -284,13 +305,15 @@ line on stderr. Rejected: exposing PyTorch's names (two vocabularies for one opt
 
 The Docling names are public but outside the semver promise until the README calls Docling
 supported. Until then they may change in a minor version. The README and the decision log say so
-from phase 02. Rejected: holding the names back until phase 04 (phase 03's exports and the
+from phase 02. This departs from ADR-0002 (Open questions). Rejected: holding the names back until phase 04 (phase 03's exports and the
 benchmark need them); freezing them at once (an engine that fails R14 to R20 would lock its API).
 
 ### D10 · Tell an explicit `--lang` apart with a sentinel default
 
-`--lang` keeps `en` as its parsed default, but as a module-level `str` subclass instance. R4
-detects an explicit `--lang` by identity. `test_defaults` and the help text stay unchanged (R1).
+`--lang` keeps `en` as its parsed default, but as a module-level `str` subclass instance.
+Argparse returns that object only when `--lang` is absent, so the R4 check spots an explicit
+`--lang` by identity. `test_defaults` (the parsed-defaults test in `tests/test_cli.py`) and the
+help text stay unchanged (R1).
 Rejected: a `None` default (changes the parsed value and an existing test); scanning `argv` (misses
 `--lang=es` forms and abbreviations).
 
@@ -304,7 +327,7 @@ Rejected: a `None` default (changes the parsed value and an existing test); scan
 
 - The model loops or invents text → D6 caps tokens, R11 and R18 flag capped pages; R15 and R20
   measure the rest in phase 04. Repeats under the cap are not caught at run time (Non-goals).
-- The VRAM or speed limits fail on the 3060 in phase 01 → the plan goes back to `update` before
+- The VRAM or speed limits fail on the 3060 on the local chapter in phase 01 → the plan goes back to `update` before
   phase 02. The options are: allow batching (D6), relax R17 with the owner, or stop the plan.
 - The model misses R14 to R20 in phase 04 → it ships as experimental (D9), and the plan returns
   to `update` before close.
@@ -313,28 +336,38 @@ Rejected: a `None` default (changes the parsed value and an existing test); scan
 - A test imports the real PyTorch stack → the session-end check covers it (R9).
 - The PyTorch download is large on CPU-only machines → the README says so; `cpu` Paddle is
   unchanged.
+- The `docling` extra pulls `nvidia-*` and `triton` packages whose licenses the required `licenses`
+  CI job may reject → phase 02 task 1.1 records the job's result, and the owner decides the
+  allowlist (issue #1) before that PR merges.
+- The model needs `trust_remote_code`, so repository code runs on load → the pinned revision (D7)
+  fixes that code; a new revision is reviewed like a dependency bump.
 
 ## Rollout & rollback
 
 - **Rollout:** four PRs, one per phase, each merged by the owner. Paddle users see no change (R1).
   Phase 04 bumps the version to `0.3.0`; the owner then tags `v0.3.0`.
 - **Rollback before the tag:** revert the phase PRs newest first. Reverting phase 02 restores
-  `pyproject.toml`'s two-extra `conflicts` rule and `uv.lock`; check with `uv lock --check`.
+  `pyproject.toml`'s two-extra `conflicts` rule, `uv.lock` and `AGENTS.md`; check with
+  `uv lock --check`.
 - **After the tag:** a fix is a new tag. While Docling is experimental (D9), its names can be
-  removed in a minor version; `scanscribe-mcp`, which copies the `conflicts` rule (ADR-0003), then
-  restores its copy.
+  removed in a minor version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0` and
+  copies the three-extra rule (ADR-0003); undoing that means pinning the earlier tag, a step for
+  that owner, outside this plan.
+- **Model weights:** removing the extra or reverting leaves the weights in the Hugging Face cache;
+  deleting the model's folder under `~/.cache/huggingface/hub/` removes them.
 
 ## Open questions
 
 - D1 adds a second engine protocol and a third install command, while ADR-0001 says the CLI
-  talks to OCR only through `OcrEngine`. Proposed: a new ADR-0004, drafted in phase 04, that
-  supersedes ADR-0001 and covers both protocols.
+  talks to OCR only through `OcrEngine`. D9 puts names in `__all__` outside semver, while
+  ADR-0002 versions every name there. Proposed: ADR-0004, drafted as `proposed` in phase 02 and
+  settled in phase 04, supersedes ADR-0001 and amends ADR-0002 for experimental names.
 
 ## Impact
 
 - Packages / directories: `src/scanscribe/` (new `docling_engine.py`, `results.py`; changes to
   `api.py`, `engine.py`, `output.py`, `cli.py`, `__init__.py`), `tests/`, `pyproject.toml`,
-  `uv.lock`, `README.md`, `CHANGELOG.md`, `docs/demos/`, `docs/decision-log.md`, `docs/adrs/`.
+  `uv.lock`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `docs/demos/`, `docs/decision-log.md`, `docs/adrs/`.
 - Data: none. The model lives in the user's Hugging Face cache, outside the repository.
 - Jobs / APIs: the public library API (ADR-0002); CI stays on the base install.
 

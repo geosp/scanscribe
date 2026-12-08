@@ -5,7 +5,7 @@ status: draft
 branch: null
 base: null
 delivers: []
-design_review: { status: changes-requested, rounds: 2, last: 2026-12-08 }
+design_review: { status: passed, rounds: 2, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: null
 ---
@@ -25,8 +25,8 @@ findings change goes back into the plan through `update`.
 
 - [ ] 1.1 Check every fact in notes.md#upstream-facts-to-verify against the model card and the
   installed packages, in a throwaway environment outside `uv.lock`. Record the license, the
-  revision hash (D7), the prompt and chat template, Python 3.11 and 3.12 support, and the
-  `docling-core` calls that decode DocTags and render one page (D4). Verify: notes.md updated,
+  revision hash (D7), the prompt and chat template, Python 3.11 and 3.12 support, whether loading needs `trust_remote_code` (D7),
+  and the `docling-core` calls that decode DocTags and render one page (D4). Verify: notes.md updated,
   each item marked verified or changed.
 
 ### 2. Benchmark kit
@@ -41,14 +41,18 @@ findings change goes back into the plan through `update`.
   measures. It prints counts only. Verify: hand-made outputs in both formats, scored perfect
   and with known errors, give the expected numbers.
 - [ ] 2.4 Add `measure.py` for cold load, warm pages/s and peak RAM and VRAM (R17). Verify: it
-  runs on Paddle and reproduces the 2026-11-16 GPU timing within 20%.
-- [ ] 2.5 Run today's `main` with `--extra gpu` on the self-made set and store the outputs as
-  the Paddle baseline in the demo folder (R1). Verify: files committed; the device recorded.
+  runs on Paddle, and its whole-run wall times for the 14-page self-made set and the 9-page English
+  chapter are within 20% of the 2026-11-16 GPU figures (5.7 s and 14.4 s).
+- [ ] 2.5 Run today's `main` with `--extra gpu` and with `--extra cpu` on the self-made set and
+  store each extra's default output as its Paddle baseline in the demo folder (R1), since the two
+  builds differ slightly. Verify: files committed; the device recorded for each.
 
 ### 3. Prototype runs
 
-- [ ] 3.1 Run the model through Transformers (D4) on the self-made set, on the GPU and on the CPU.
-  A prototype script writes text and JSON in the frozen shapes. Record the R17 measures, the
+- [ ] 3.1 Run the model through Transformers (D4) on the self-made set, on the GPU and on the CPU,
+  and on the local chapter for the R17 measures only (counts leave the machine, no text). A
+  prototype script writes text and JSON in the frozen shapes. Record the R17 measures, whether the
+  real `docling-core` decodes a cap-truncated output or raises (R11), the
   densest page's token count and the CPU time for a page that hits the cap (D6), and whether
   batching 2 to 4 pages reaches 1.5× the warm rate (D6). Verify: numbers in the demo README with
   the device for each.
@@ -56,4 +60,4 @@ findings change goes back into the plan through `update`.
   Verify: comparison table in the demo README.
 - [ ] 3.3 Confirm offline operation: a cached run with `HF_HUB_OFFLINE=1` and the network
   disabled (R12), and the error from an empty cache (R21). Verify: commands and results recorded.
-  If any R17 limit or the D4 comparison fails, stop and propose `update` before phase 02.
+  If any R17 limit on the local chapter or the D4 comparison fails, stop and propose `update` before phase 02.

@@ -11,7 +11,9 @@ checks each one against the model card and the installed packages before any cod
 - Runtimes named upstream: Transformers, vLLM, MLX-VLM, and the Docling library.
 - Reported speed: about 18.5 pages/s on one H100 (press figure; our 3060 will be far slower).
 - Reported accuracy: 94.0% or 94.9% on IBM's benchmark; sources disagree.
-- Unknown until phase 01: the exact prompt and chat template, the revision hash, the language
+- PyPI's PyTorch wheels for Windows are CPU-only; Linux wheels bundle CUDA.
+- Unknown until phase 01: the exact prompt and chat template, the revision hash, whether loading
+  needs `trust_remote_code`, the language
   coverage (Spanish especially), memory on a 12 GB card, CPU speed, and the `docling-core` API
   for decoding DocTags and exporting a single page.
 
@@ -66,6 +68,9 @@ The JSON format, frozen in phase 01 (task 2.2) and documented in phase 03:
 ```
 
 Each block repeats its page number so that a flat list of blocks still carries it (R7).
+
+Page markers (R7): the text format keeps `--- Page N ---`. Markdown puts `<!-- page N -->` on its
+own line before each page. HTML wraps each page in `<section data-page="N">`.
 `truth.json` uses the same block fields, so `score.py` compares like with like.
 
 ## D4 · Why not Docling's own converter
@@ -89,8 +94,9 @@ Also rejected: vLLM (a serving stack, out of scope) and a hand-written DocTags p
 
 The R14 to R17 numbers are proposals, fixed at approval and before any evaluation run. How they
 were chosen:
-- **WER gap ≤ 1 pp, WER < 3%:** Paddle read the 2026-11-16 self-made pages at 100% and the real
-  chapters with character similarity ≥ 0.9998, so Docling has little room to be worse on text.
+- **WER gap ≤ 1 pp, WER < 3%:** Paddle read the 2026-11-16 self-made pages at 100%, so Docling
+  has little room to be worse on text. The 2026-11-16 similarity of ≥ 0.9998 on real chapters
+  compares the prototype with scanscribe, not with ground truth; phase 04 measures real-page WER.
 - **Inserted words ≤ 0.5%:** invented text is the costliest error for study tools, since nobody
   notices it.
 - **Structure scores:** Paddle scores 0 on headings, tables and footnote separation by design.
@@ -113,10 +119,12 @@ Phase 01 adds `docs/demos/2026-12-08-docling-check/`:
 - `score.py`: extends the 2026-11-16 word scorer. On text-format output (`--- Page N ---`) it
   measures WER, CER, inserted words and repeated lines. On JSON-format output it measures the
   R16 structure scores against `truth.json`. Phase 01 feeds it the prototype script's output;
-  phase 04 feeds it scanscribe's own `--format text` and `--format json` output. It prints only
+  phase 04 feeds it scanscribe's own text output (Paddle's default, Docling's `--format text`)
+  and Docling's `--format json`. Each engine runs in its own environment (D5); `score.py` reads
+  the saved outputs. It prints only
   counts, so it is safe to run on the local set. Every rate is computed per set.
-- A Paddle baseline: today's `--format text` output on the self-made set, stored in phase 01 so
-  later phases can check R1 byte for byte.
+- Paddle baselines: today's default output on the self-made set, one per extra (`gpu`, `cpu`),
+  stored in phase 01 so later phases can check R1 byte for byte.
 - `measure.py`: cold load time, warm pages/s and peak RAM and VRAM per device.
 
 The local set is about 20 real pages: the two chapters used on 2026-11-16 plus a few two-column
