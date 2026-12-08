@@ -23,7 +23,7 @@ findings change goes back into the plan through `update`.
 
 ### 1. Verify upstream
 
-- [ ] 1.1 Check every fact in notes.md#upstream-facts-to-verify against the model card and the
+- [x] 1.1 Check every fact in notes.md#upstream-facts-to-verify against the model card and the
   installed packages, in a throwaway environment outside `uv.lock`. Record the license, the
   revision hash (D7), the prompt and chat template, Python 3.11 and 3.12 support, whether loading needs `trust_remote_code` (D7),
   and the `docling-core` calls that decode DocTags and render one page (D4). Verify: notes.md updated,

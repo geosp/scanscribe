@@ -3,19 +3,50 @@
 ## Upstream facts to verify
 
 Gathered on 2026-12-08 from the Hugging Face model card, IBM's blog and press coverage. Phase 01
-checks each one against the model card and the installed packages before any code relies on it.
+task 1.1 checked each one on 2026-12-08 against the model card at the pinned revision and the
+installed packages, in throwaway environments outside `uv.lock` (CPU runs; the GPU was busy, see
+below). Marks: **verified**, **changed** (differs from what the plan assumed), **new**.
 
-- Model: `ibm-granite/granite-docling-v2-500m`, Apache 2.0. Built on Granite 4.0 350M, with a
-  learned router that spends more vision tokens only on dense pages. Successor to
-  `granite-docling-258M`. A 2B sibling exists and is out of scope.
-- Runtimes named upstream: Transformers, vLLM, MLX-VLM, and the Docling library.
-- Reported speed: about 18.5 pages/s on one H100 (press figure; our 3060 will be far slower).
-- Reported accuracy: 94.0% or 94.9% on IBM's benchmark; sources disagree.
-- PyPI's PyTorch wheels for Windows are CPU-only; Linux wheels bundle CUDA.
-- Unknown until phase 01: the exact prompt and chat template, the revision hash, whether loading
-  needs `trust_remote_code`, the language
-  coverage (Spanish especially), memory on a 12 GB card, CPU speed, and the `docling-core` API
-  for decoding DocTags and exporting a single page.
+- **Verified.** Model `ibm-granite/granite-docling-v2-500m`, Apache 2.0 (model card and API
+  tags), not gated. Built on `ibm-granite/granite-4.0-350m`; 0.54B parameters; a density router
+  sends dense pages to a finer route. Successor to `granite-docling-258M`. A 2B sibling exists.
+- **Verified.** Revision pinned for D7: `5c755096c2bda47ca448794fb842f758dd959a58` (last
+  modified 2026-12-04).
+- **Changed.** The output markup is **DocLang** (an XML vocabulary, spec 0.9), the successor of
+  DocTags. Each element carries four location tokens on a 512 × 512 grid from the top-left;
+  tables use OTSL cell tokens; formulas are LaTeX. Decode with `skip_special_tokens=False`.
+- **Verified.** Prompt: `<doclang>` for the whole page, through the processor's chat template
+  (`apply_chat_template(..., add_generation_prompt=True)`). Task prompts such as
+  `<doclang> [<table>]` exist; the model follows no free-form instructions.
+- **New.** Per page, the density router runs first: `model.model.predict_fine_route(pixel_values,
+  pixel_attention_mask)`, then the inputs are rebuilt with `processor_kwargs={"fine_route": True}`
+  when it says so. It costs one extra vision-encoder pass.
+- **Changed.** The model card's example uses `max_new_tokens=16384`; the plan's cap is 8,192
+  (D6). Task 3.1 measures the densest page against it.
+- **Verified.** `trust_remote_code` is not needed: the repository has no Python files, and
+  Transformers 5.27.0 loads `granite_docling` natively.
+- **Verified.** Stack: `transformers>=5.23.0` (5.27.0 installed), `torch` 2.15.0, `torchvision`
+  0.29.2 (**new**: the processor needs it), `pillow`, `docling-core` 2.110.0. All install and load the
+  model on Python 3.11.14 and 3.12.12.
+- **New.** `device_map=` needs the `accelerate` package; loading and then `.to(device)` works
+  without it.
+- **Changed.** PyPI's `torch` 2.15.0 Linux wheel is built for **CUDA 13.2** (`nvidia-*-cu13`
+  packages, `triton` 3.9.0), not 12.x. `torch.cuda.is_available()` is true with driver 610.43.03.
+  Windows wheels on PyPI remain CPU-only.
+- **Verified.** Decoding: `docling_core.transforms.deserializer.doclang.DocLangDocDeserializer()
+  .deserialize_str(text)` returns a `DoclingDocument`, which exports Markdown, HTML and JSON.
+- **Verified (R11).** A cut-off output (generation stopped by the cap mid-element) raises
+  `ValueError: Invalid DocLang XML: no element found`. The decoder is strict XML; there is no
+  lenient mode.
+- **Changed.** Docling's own CLI preset for this model is commented out in the model card
+  ("restore once Docling has the Granite Docling V2 presets"); `docling` 2.157.0 is the latest
+  release. Task 3.2's `DocumentConverter` comparison may not be runnable yet.
+- **Verified.** Languages on the model card include English and Spanish among 12.
+- **First CPU observation** (self-made page 1, 6 short lines, Python 3.12, AMD Ryzen 9 8945HS):
+  cached load 1.8 s, 110 new tokens in 8.5 s, peak RSS about 6 GB, text exact. Not an R17
+  measurement; task 3.1 does those.
+- Reported upstream, not checked: about 18.5 pages/s on one H100 with vLLM and MTP; 94.0%
+  content similarity over 20,502 pages.
 
 ## D1 · Rejected alternatives
 
