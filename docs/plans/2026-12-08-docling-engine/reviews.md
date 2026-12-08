@@ -33,3 +33,40 @@ Reviewers: fresh reader ✅ · codebase fit ✅ · zoom out ✅, but it read the
 | F26 | Nit | fresh reader | Minor terms undefined: `InputError`, `on_device`, `PageSource`, `open_source`/`ocr_source`/`format_pages`, local English chapter, `score.py` path, `study-book-chapter`, `mx-knowledge`, gpu/cpu as Paddle builds, `Using device:` line (Terms) | fixed: Terms |
 | F27 | Nit | fresh reader | R15 set unnamed; R17 CPU "completes" unbounded; D4/D6 comparisons lack decision criteria; `Block.level`/`rows` missing from Terms; phases not mapped to requirements in plan.md | fixed: R15 per set, R17 CPU ≤ 30 min, D6 batching criterion, D4 links its criterion, Terms (Block), Phases table Delivers |
 | F28 | Nit | fresh reader | Readability: long sentences in D1/D4; "runs off" with two colons in Summary; D5 "one engine build"; multi-rule R3, R4, R9, R11, R14, R15, R17; R5 and R11 scenarios miss the message/stderr; repeated "no DocTags parser" and "nothing changes for Paddle users" | fixed: Summary, D1, D4, D5, R5, R11/R18, R14/R19, R15/R20, R17 scenarios, Non-goals; accepted: R4 and R9 state one rule with two conditions |
+
+## 2026-12-08 · design-review · plan · round 2 · changes-requested
+Reviewers: fresh reader ✅ · codebase fit ✅ · zoom out ✅ (commit 10e6933; reviewers told not to open docs/reviews/ or reviews.md; summary in docs/reviews/2026-12-08-docling-engine/design-review-02.md; reports in raw/, all saved by save-report).
+
+| ID | Sev | Lens | Finding | Resolution |
+| --- | --- | --- | --- | --- |
+| F29 | Major | codebase fit, zoom out | CLI cannot keep check-first with Docling: `extract(path, engine)` needs a built engine; no source-level function like `ocr_source` (cli.py:117-122); R13 scenario 1 and phase 02 task 3.3 untestable (D3, R13, P02 3.3/4.1/4.2) | open |
+| F30 | Major | codebase fit, fresh reader | D9's experimental names in `__all__` contradict ADR-0002 (semver for all of `__all__`), not in Open questions; ADR-0004 only drafted in phase 04 while code departs from ADR-0001/0002 from phase 02 (D9, Open questions, P04 2.4) | open |
+| F31 | Major | codebase fit, zoom out | Phase 01 task 2.5 stores only a GPU Paddle baseline; phase 04 task 2.3 compares the CPU run to it, and Paddle GPU/CPU outputs differ | open |
+| F32 | Major | codebase fit | R1 "existing suite runs unchanged" contradicts phase 02 task 4.3, which must edit `PUBLIC_API` and `NO_PADDLE_SCRIPT` in tests/test_entry_point.py (R1) | open |
+| F33 | Major | zoom out, codebase fit | Phase 02 task 3.2 changes public `ENGINE_MISSING_MESSAGE` to name a CLI flag, seen by library callers; contradicts R1 (R3, P02 3.2) | open |
+| F34 | Major | codebase fit | AGENTS.md hard constraint "exactly one OCR engine build: gpu or cpu" and project description not updated; Impact omits AGENTS.md (D5) | open |
+| F35 | Major | codebase fit | Required `licenses` job (ci.yml:189-207) will likely fail on torch's nvidia-*/triton deps; phase 02 task 1.1 doesn't address it (D5, P02 1.1) | open |
+| F36 | Major | zoom out | No defined behavior when `docling-core` can't decode a cap-truncated DocTags string; an exception would abort the whole run (R11, D4, D6, P01, P02 3.1) | open |
+| F37 | Major | zoom out | Phase 01 resource gate runs on the self-made set, R17 is judged on the local chapter; dense real pages may cost more (Risks, R17, P01 3.1/3.3) | open |
+| F38 | Major | fresh reader | Summary "04 scores Docling (R14 to R20)" includes R18 and hides that R17 is also a phase-01 gate (Summary) | open |
+| F39 | Major | fresh reader | Summary omits the phase-01 stop gate and the return to `update` after a phase-04 failure (Summary, Risks) | open |
+| F40 | Major | fresh reader | Summary omits local/offline inference (R12, R21) (Summary) | open |
+| F41 | Major | fresh reader | `score.py`'s measures (inserted-word rate, repeated lines, R16 structure scores) are defined only in notes; R20 "the repeat check" names no tool (Terms, R15, R16, R20) | open |
+| F42 | Major | fresh reader | Terms says loaders print the device when no `on_device`; R18 says "the library never prints" (Terms, R18, D8) | open |
+| F43 | Major | fresh reader | R14 compares both engines, but D5 allows only one per environment; the benchmark's switching is undescribed (R14, D5) | open |
+| F44 | Major | fresh reader | Non-goals exclude changes in `scanscribe-mcp`, yet rollback says it "restores its copy" of the conflicts rule (Non-goals, Rollout & rollback) | open |
+| F45 | Nit | codebase fit | Phase 02 task 4.3 points to `tests/test_api.py`; the pinned list is `PUBLIC_API` in tests/test_entry_point.py:41 | open |
+| F46 | Nit | codebase fit | Markdown/HTML page-marker syntax undefined; R7 golden test and `study-book-chapter` depend on it (R7, P03 1.1, notes#d2) | open |
+| F47 | Nit | codebase fit | notes#thresholds cites 0.9998 similarity as Paddle accuracy; it compares prototype vs scanscribe | open |
+| F48 | Nit | codebase fit | Phase 01 task 2.4 compares split cold/warm figures with 2026-11-16 whole-run times | open |
+| F49 | Nit | codebase fit | D5: PyPI Windows torch is CPU-only; README says GPU build supports Windows | open |
+| F50 | Nit | codebase fit | Phase 02 task 3.1 omits redirecting model stdout to stderr as paddle_engine.py:47,53 does (ADR-0001) | open |
+| F51 | Nit | zoom out | notes#benchmark-kit: Paddle baseline "today's `--format text`" — `--format` doesn't exist on main | open |
+| F52 | Nit | zoom out | Rollback omits the model weights left in the Hugging Face cache | open |
+| F53 | Nit | zoom out | D7/phase 01 task 1.1 don't record whether `trust_remote_code` is needed (code-execution boundary) | open |
+| F54 | Nit | zoom out | `EngineMissingError` docstring (engine.py:43) names only Paddle; no task updates it | open |
+| F55 | Nit | zoom out | HTML format and `PageResult.html` have no stated consumer (Summary, D2) | open |
+| F56 | Nit | fresh reader | Summary: only an explicit `--lang` is rejected; text format and `--format` default unstated | open |
+| F57 | Nit | fresh reader | Undefined terms: job (D6), `test_defaults` (D10), atomic output write (R13), warm rate / cached cold load (R17), `rows`/`BBox` shape (D2), decision log path, "the owner" | open |
+| F58 | Nit | fresh reader | Unstated intents: no Docling `transcribe` counterpart (D3); text format marks truncation only on stderr (D3/R18); R9 detection via the session-end check; R8 vs `docling-core` renderers; CER unused | open |
+| F59 | Nit | fresh reader | Readability: requirement IDs out of order; rereads in Terms (Docling engine), D1, D6, D10; repeats (R12/D7, D2/R7, experimental ×3); multi-rule R12, R13, R16, R17, R18 | open |
