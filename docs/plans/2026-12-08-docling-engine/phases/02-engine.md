@@ -76,7 +76,7 @@ before.
 - [ ] 4.4 Add decision-log lines for `--engine`, the third extra, the new public names and their
   experimental status (D9). Update `AGENTS.md`: the hard constraint becomes "exactly one of the
   `gpu`, `cpu` or `docling` extras", and the project description names both engines. Draft
-  ADR-0004 as `proposed`, superseding ADR-0001 and amending ADR-0002 (Open questions). Verify:
+  ADR-0004 as `proposed`, superseding ADR-0001 and amending ADR-0002 (D11). Verify:
   links resolve; `uv run .agents/sync_agents.py --check`.
 
 ### 5. Real-model checks

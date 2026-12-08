@@ -41,7 +41,7 @@ prepared and ADR-0004 settled.
   `--extra cpu` runs on the self-made set are each byte-identical to that extra's phase 01
   baseline.
 - [ ] 2.4 Finish ADR-0004 (drafted in phase 02), which supersedes ADR-0001 and amends ADR-0002,
-  with the phase 04 outcome for the experimental names (Open questions). Verify: listed in
+  with the phase 04 outcome for the experimental names (D11). Verify: listed in
   `docs/adrs/README.md`; the owner reviews and accepts it.
 - [ ] 2.5 Bump the version to `0.3.0` in `pyproject.toml` and `src/scanscribe/__init__.py`, and
   date the CHANGELOG entry. Verify: `tests/test_entry_point.py` passes; full check suite.

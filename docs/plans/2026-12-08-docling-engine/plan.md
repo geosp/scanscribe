@@ -238,7 +238,7 @@ only when called (ADR-0001). The Docling engine has no `recognize`, so text outp
 through `extract_source` and `export_document`. That keeps the truncation flag and never cuts a
 page into columns. The CLI gets a second, keyword-only factory, `run(argv, engine_factory, *,
 document_engine_factory=load_document_engine)`; tests pass the fake there. This departs from
-ADR-0001 (Open questions). Rejected alternatives: notes.md#d1
+ADR-0001 (D11). Rejected alternatives: notes.md#d1
 
 ### D2 · Own typed result model, independent of Docling's types
 
@@ -305,7 +305,8 @@ line on stderr. Rejected: exposing PyTorch's names (two vocabularies for one opt
 
 The Docling names are public but outside the semver promise until the README calls Docling
 supported. Until then they may change in a minor version. The README and the decision log say so
-from phase 02. This departs from ADR-0002 (Open questions). Rejected: holding the names back until phase 04 (phase 03's exports and the
+from phase 02. This departs from ADR-0002 (D11). Rejected: holding the names back until phase 04
+(phase 03's exports and the
 benchmark need them); freezing them at once (an engine that fails R14 to R20 would lock its API).
 
 ### D10 · Tell an explicit `--lang` apart with a sentinel default
@@ -316,6 +317,16 @@ Argparse returns that object only when `--lang` is absent, so the R4 check spots
 help text stay unchanged (R1).
 Rejected: a `None` default (changes the parsed value and an existing test); scanning `argv` (misses
 `--lang=es` forms and abbreviations).
+
+### D11 · ADR-0004 records the departures from ADR-0001 and ADR-0002
+
+D1 adds a second engine protocol and a third install extra, while ADR-0001 says the CLI talks to
+OCR only through `OcrEngine`. D9 puts names in `__all__` outside semver, while ADR-0002 versions
+every name there. Phase 02 drafts ADR-0004 as `proposed`: it supersedes ADR-0001 and amends
+ADR-0002 for experimental names. Phase 04 adds the outcome (supported or experimental) and the
+owner accepts it (owner's choice, 2026-12-08). Rejected: accepting it before phase 02 (the
+outcome may need a further ADR); two ADRs (two documents for one change); waiting for close (the
+code would contradict two accepted ADRs from phase 02 on).
 
 ## Assumptions
 
@@ -358,10 +369,7 @@ Rejected: a `None` default (changes the parsed value and an existing test); scan
 
 ## Open questions
 
-- D1 adds a second engine protocol and a third install command, while ADR-0001 says the CLI
-  talks to OCR only through `OcrEngine`. D9 puts names in `__all__` outside semver, while
-  ADR-0002 versions every name there. Proposed: ADR-0004, drafted as `proposed` in phase 02 and
-  settled in phase 04, supersedes ADR-0001 and amends ADR-0002 for experimental names.
+None.
 
 ## Impact
 
