@@ -15,8 +15,9 @@ approved: null
 ## Goal
 
 The model's identity, license, revision, prompt, language coverage and resource use are verified
-on this machine. A committed kit generates self-made pages and scores any engine's output. No
-package code changes; whatever the findings change goes back into the plan through `update`.
+on this machine. A committed kit generates self-made pages and scores any engine's output, and
+Paddle's pre-plan output on those pages is stored. No package code changes; whatever the
+findings change goes back into the plan through `update`.
 
 ## Tasks
 
@@ -24,28 +25,35 @@ package code changes; whatever the findings change goes back into the plan throu
 
 - [ ] 1.1 Check every fact in notes.md#upstream-facts-to-verify against the model card and the
   installed packages, in a throwaway environment outside `uv.lock`. Record the license, the
-  revision hash (D7), the prompt and chat template, and the `docling-core` calls that decode
-  DocTags and export one page (D4). Verify: notes.md updated, each item marked verified or
-  changed.
+  revision hash (D7), the prompt and chat template, Python 3.11 and 3.12 support, and the
+  `docling-core` calls that decode DocTags and render one page (D4). Verify: notes.md updated,
+  each item marked verified or changed.
 
 ### 2. Benchmark kit
 
 - [ ] 2.1 Add `docs/demos/2026-12-08-docling-check/make_pages.py` and its `truth.json` format
   (notes.md#benchmark-kit). Reuse the sentences and fonts from the 2026-11-16 generator.
   Verify: it generates the set; a spot check of 3 pages against `truth.json` by eye.
-- [ ] 2.2 Add `score.py` with WER, CER, inserted words, repeated lines and the R16 measures
-  (R14, R15, R16). It prints counts only. Verify: hand-made outputs, scored perfect and with
-  known errors, give the expected numbers.
-- [ ] 2.3 Add `measure.py` for cold load, warm pages/s and peak RAM and VRAM (R17). Verify: it
+- [ ] 2.2 Freeze the JSON export shape (`schema_version: 1`, notes.md#d2) in notes.md. Verify:
+  `truth.json` uses the same block fields.
+- [ ] 2.3 Add `score.py` (notes.md#benchmark-kit). It scores text-format output for WER, CER,
+  inserted words and repeated lines (R14, R15, R19, R20), and JSON-format output for the R16
+  measures. It prints counts only. Verify: hand-made outputs in both formats, scored perfect
+  and with known errors, give the expected numbers.
+- [ ] 2.4 Add `measure.py` for cold load, warm pages/s and peak RAM and VRAM (R17). Verify: it
   runs on Paddle and reproduces the 2026-11-16 GPU timing within 20%.
+- [ ] 2.5 Run today's `main` with `--extra gpu` on the self-made set and store the outputs as
+  the Paddle baseline in the demo folder (R1). Verify: files committed; the device recorded.
 
 ### 3. Prototype runs
 
 - [ ] 3.1 Run the model through Transformers (D4) on the self-made set, on the GPU and on the CPU.
-  Record the measurements, the longest page's token count (to confirm the D6 cap) and whether
-  batching 2 to 4 pages helps (D6). Verify: numbers recorded in the demo README with the device
-  for each.
+  A prototype script writes text and JSON in the frozen shapes. Record the R17 measures, the
+  densest page's token count and the CPU time for a page that hits the cap (D6), and whether
+  batching 2 to 4 pages reaches 1.5× the warm rate (D6). Verify: numbers in the demo README with
+  the device for each.
 - [ ] 3.2 Run Docling's `DocumentConverter` VLM pipeline on the same set and compare (notes.md#d4).
   Verify: comparison table in the demo README.
 - [ ] 3.3 Confirm offline operation: a cached run with `HF_HUB_OFFLINE=1` and the network
-  disabled (R12). Verify: the command and its result recorded.
+  disabled (R12), and the error from an empty cache (R21). Verify: commands and results recorded.
+  If any R17 limit or the D4 comparison fails, stop and propose `update` before phase 02.

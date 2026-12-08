@@ -1,21 +1,22 @@
 ---
 phase: 4
-title: Evaluation against thresholds
+title: Evaluation and release
 status: draft
 branch: null
 base: null
-delivers: [R14, R15, R16, R17]
+delivers: [R14, R15, R16, R17, R19, R20]
 design_review: { status: changes-requested, rounds: 1, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: null
 ---
 
-# Phase 04 · Evaluation against thresholds
+# Phase 04 · Evaluation and release
 
 ## Goal
 
 Docling and Paddle are scored on the self-made and local sets with the approved thresholds. The
-results decide whether the README calls Docling supported or experimental.
+results decide whether the README calls Docling supported or experimental (D9). The release is
+prepared and ADR-0004 drafted.
 
 ## Tasks
 
@@ -26,15 +27,20 @@ results decide whether the README calls Docling supported or experimental.
 - [ ] 1.2 Run both engines on both sets on the GPU, and Docling on the CPU, with `score.py` and
   `measure.py`. Verify: tables in `docs/demos/2026-12-08-docling-check/README.md`, with the
   device for each row.
-- [ ] 1.3 Check each of R14 to R17 against its threshold. Verify: a pass or fail line per
-  requirement in the demo README.
+- [ ] 1.3 Check each of R14 to R17, R19 and R20 against its threshold. Verify: a pass or fail line
+  per requirement in the demo README.
 
-### 2. Outcome
+### 2. Outcome and release
 
-- [ ] 2.1 If all pass, mark Docling as supported in the README. If any fail, mark it experimental,
-  record the findings, and propose an `update`. Verify: README states the status and links the
-  results.
-- [ ] 2.2 Confirm the base install and CI still pull no model weights and no engine extra.
-  Verify: a clean `uv sync --locked` followed by `uv run pytest` with the network blocked passes.
-- [ ] 2.3 Confirm both Paddle extras install and run unchanged next to this release (R1).
-  Verify: `--extra gpu` and `--extra cpu` runs on the self-made set are byte-identical to before.
+- [ ] 2.1 If all pass, mark Docling as supported in the README and bring its names under semver
+  (D9), with a decision-log line. If any fail, keep it experimental, record the findings, and
+  propose an `update`. Verify: README states the status and links the results.
+- [ ] 2.2 Confirm the base install and CI pull no model weights and no engine extra. Verify: a
+  clean `uv sync --locked`, then `uv run pytest` with the network blocked, passes.
+- [ ] 2.3 Confirm both Paddle extras install and run unchanged (R1). Verify: `--extra gpu` and
+  `--extra cpu` runs on the self-made set are byte-identical to the phase 01 baseline.
+- [ ] 2.4 Draft ADR-0004, superseding ADR-0001, for the two engine protocols and the three extras
+  (Open questions). Verify: listed in `docs/adrs/README.md`; the owner reviews it.
+- [ ] 2.5 Bump the version to `0.3.0` in `pyproject.toml` and `src/scanscribe/__init__.py`, and
+  date the CHANGELOG entry. Verify: `tests/test_entry_point.py` passes; full check suite.
+- [ ] 2.6 Give the owner the `v0.3.0` tag command. Verify: the command in the PR description.

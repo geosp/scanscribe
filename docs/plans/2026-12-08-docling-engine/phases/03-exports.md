@@ -1,6 +1,6 @@
 ---
 phase: 3
-title: Structured exports and API docs
+title: Structured exports and docs
 status: draft
 branch: null
 base: null
@@ -10,7 +10,7 @@ impl_review: { status: none, rounds: 0, last: null }
 approved: null
 ---
 
-# Phase 03 · Structured exports and API docs
+# Phase 03 · Structured exports and docs
 
 ## Goal
 
@@ -22,23 +22,25 @@ downstream tools.
 
 ### 1. Exports
 
-- [ ] 1.1 Add `export.py` with `export_document` for text, markdown, json and html (D3), using
-  each page's `markdown` and `html` from `docling-core` and page markers between pages (R7).
-  JSON follows notes.md#d2. Verify: golden tests on fake results, including a paragraphs-only
-  page that gains no structure (R8).
+- [ ] 1.1 Extend `export_document` in `output.py` with markdown, json and html (D3), using each
+  page's `markdown` and `html` from `docling-core` and page markers between pages (R7). JSON
+  follows the shape frozen in phase 01 (notes.md#d2), with each block's page number. Verify:
+  golden tests on fake results, including a paragraphs-only page that gains no structure (R8).
 - [ ] 1.2 Add `--format`, the R5 check and suffix-by-format output names (R6). The existing output
-  path checks apply unchanged. Verify: tests for R5, R6 and an output that would land inside a
-  folder input.
-- [ ] 1.3 Add `export_document` to `__all__` and the pinned list. Verify: full check suite.
+  path checks apply unchanged. Extend the CLI-vs-library test (phase 02, 4.2) to every format.
+  Verify: tests for R5, R6 and an output that would land inside a folder input.
+- [ ] 1.3 Confirm `score.py` reads the exporter's JSON unchanged. Verify: it scores one fake
+  export.
 
 ### 2. Documentation
 
 - [ ] 2.1 README: engines and what each supports, the `docling` extra and why it can't be combined
-  with Paddle, model caching and offline use, the new options, and the new library calls.
-  Verify: every command in the README run once and its device noted.
+  with Paddle, model caching and offline use, the CPU worst case per capped page (D6), and the new
+  options. Verify: every command in the README run once and its device noted.
 - [ ] 2.2 Document the JSON schema (`schema_version: 1`) in the README. Verify: one export from a
   self-made page validated against it by hand.
 - [ ] 2.3 Add `CHANGELOG.md` with an Unreleased entry for this change, and a decision-log line for
-  the third extra and the structured result contract. Verify: links resolve.
+  `--format` and the JSON contract. Verify: links resolve.
 - [ ] 2.4 Add `docs/integration.md`: what `scanscribe-mcp` and `mx-knowledge` call, which uv
-  settings they must copy (ADR-0003), and one job per process. Verify: read by the owner.
+  settings they must copy (ADR-0003), one job per process, and which format `study-book-chapter`
+  should read (markdown, with page markers). Verify: read by the owner.

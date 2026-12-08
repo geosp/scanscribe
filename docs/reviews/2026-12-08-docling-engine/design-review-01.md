@@ -42,8 +42,10 @@ The findings F1–F28 and their resolutions are in [the plan's reviews.md](../..
 
 ## Verdict
 
-FAIL (docs/reviews/README.md rule 5): 15 Majors are open.
+FAIL (docs/reviews/README.md rule 5): 15 Majors were open. The owner then asked for every fix, with the sentinel for F2. All 15 Majors are fixed. Of the 13 Nits, 12 are fixed and 1 is accepted (F16, the line budget); F28 is partly accepted.
+
+The verdict stays FAIL for this round, because the zoom-out reviewer saw the codebase-fit report (rule 3). A second round with fresh reviewers decides the gate.
 
 ## Open items
 
-All findings are open until the owner chooses fixes.
+None from round 1. Round 2 re-checks the Major fixes.

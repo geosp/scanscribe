@@ -15,10 +15,25 @@ checks each one against the model card and the installed packages before any cod
   coverage (Spanish especially), memory on a 12 GB card, CPU speed, and the `docling-core` API
   for decoding DocTags and exporting a single page.
 
+## D1 · Rejected alternatives
+
+- Widening `OcrEngine` with structure: Paddle can't provide it, and its fake would have to invent
+  it (R8).
+- `load_engine(engine=...)` returning a union: breaks typed callers of `load_engine`.
+- Entry-point plugins: ADR-0001 already rejected them.
+- A `recognize` method on the Docling engine, so `transcribe` works unchanged: `ocr_source` cuts
+  pages into `--columns` strips and keeps only lines, which drops `truncated` and lets a library
+  call feed Docling half-pages. It would also give Docling two text paths that could drift.
+- Changing the public `EngineFactory` to cover both engines: a semver change (ADR-0002). The
+  second factory is a keyword-only parameter of the internal `run`/`convert`, so every existing
+  `run(argv, factory)` call stays valid.
+
 ## D2 · The typed result model
 
 ```text
 DocumentResult
+  engine: str                 "docling"
+  model_revision: str         the pinned Hugging Face commit (D7)
   pages: tuple[PageResult, ...]
 PageResult
   number: int                 source page number, from 1
@@ -38,9 +53,20 @@ BBox
   left, top, right, bottom: float   fractions of page width and height, 0 to 1
 ```
 
-Page-relative fractions make boxes independent of `--dpi`. The JSON format serializes this model
-with a top-level `schema_version: 1` and the engine and model revision used. Phase 03 documents
-it in the README.
+Page-relative fractions make boxes independent of `--dpi`. A block holds no page number: the
+page it sits in gives it.
+
+The JSON format, frozen in phase 01 (task 2.2) and documented in phase 03:
+
+```text
+{ "schema_version": 1, "engine": ..., "model_revision": ...,
+  "pages": [ { "number": 1, "truncated": false,
+               "blocks": [ { "page": 1, "order": 0, "kind": "heading", "text": ...,
+                             "level": 1, "rows": null, "bbox": [l, t, r, b] | null } ] } ] }
+```
+
+Each block repeats its page number so that a flat list of blocks still carries it (R7).
+`truth.json` uses the same block fields, so `score.py` compares like with like.
 
 ## D4 · Why not Docling's own converter
 
@@ -56,6 +82,9 @@ package, still does the decoding and exporting, so no DocTags parsing is hand-wr
 Phase 01 runs both paths on the self-made set. If the converter is clearly better (more than 1 pp
 WER or 5 pp on any R16 measure), the plan returns to `update`.
 
+Also rejected: vLLM (a serving stack, out of scope) and a hand-written DocTags parser
+(`docling-core` already decodes DocTags).
+
 ## Thresholds
 
 The R14 to R17 numbers are proposals, fixed at approval and before any evaluation run. How they
@@ -68,6 +97,11 @@ were chosen:
   These numbers ask for "usable without hand repair" on clean self-made pages.
 - **VRAM ≤ 8 GB:** leaves 4 GB of the 12 GB card for the desktop and other work.
 - **≥ 0.5 pages/s warm:** a 300-page book in ~10 min.
+- **CPU ≤ 30 min for 9 pages:** about 3 min a page, slow but usable for one chapter overnight or
+  over a coffee; the GPU is the expected device.
+- **Per set, not pooled:** the local set is smaller and harder, and pooling would let the clean
+  self-made pages hide a bad local result. Paddle's baseline on both sets is measured in phase 01
+  (self-made) and phase 04 (local), with the same `score.py`.
 
 ## Benchmark kit
 
@@ -76,8 +110,13 @@ Phase 01 adds `docs/demos/2026-12-08-docling-check/`:
   structure (headings with levels, paragraph order, footnotes, table cells, equations). It covers
   one-column and two-column layouts, English and Spanish, and phone-screenshot sizes. It reuses
   the sentence lists and fonts of `2026-11-16-ocr-check/make_pages.py`.
-- `score.py`: extends the 2026-11-16 word scorer with CER, inserted words, repeated lines and
-  the R16 structure measures. It prints only counts, so it is safe to run on the local set.
+- `score.py`: extends the 2026-11-16 word scorer. On text-format output (`--- Page N ---`) it
+  measures WER, CER, inserted words and repeated lines. On JSON-format output it measures the
+  R16 structure scores against `truth.json`. Phase 01 feeds it the prototype script's output;
+  phase 04 feeds it scanscribe's own `--format text` and `--format json` output. It prints only
+  counts, so it is safe to run on the local set. Every rate is computed per set.
+- A Paddle baseline: today's `--format text` output on the self-made set, stored in phase 01 so
+  later phases can check R1 byte for byte.
 - `measure.py`: cold load time, warm pages/s and peak RAM and VRAM per device.
 
 The local set is about 20 real pages: the two chapters used on 2026-11-16 plus a few two-column
