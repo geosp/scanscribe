@@ -102,7 +102,10 @@ Each block repeats its page number so that a flat list of blocks still carries i
 
 Page markers (R7): the text format keeps `--- Page N ---`. Markdown puts `<!-- page N -->` on its
 own line before each page. HTML wraps each page in `<section data-page="N">`.
-`truth.json` uses the same block fields, so `score.py` compares like with like.
+`truth.json` uses the same block fields, so `score.py` compares like with like. Frozen on
+2026-12-08 (phase 01 task 2.2). `truth.json` adds page fields the export doesn't have: `file`,
+`language` (`en` or `es`), `layout` (`one-column`, `two-column`, `two-column-uneven`, `table`,
+`equations`, `phone`) and `size` in pixels. A table block's `text` is its cells, one row per line.
 
 ## D4 · Why not Docling's own converter
 
@@ -159,7 +162,15 @@ Phase 01 adds `docs/demos/2026-12-08-docling-check/`:
   counts, so it is safe to run on the local set. Every rate is computed per set.
 - Paddle baselines: today's default output on the self-made set, one per extra (`gpu`, `cpu`),
   stored in phase 01 so later phases can check R1 byte for byte.
-- `measure.py`: cold load time, warm pages/s and peak RAM and VRAM per device.
+- `measure.py`: wraps any command that prints scanscribe's `Processing page N...` progress lines.
+  Cold load runs from start to page 1's line; the warm rate is pages 2 to N over the time from
+  page 2's line to the end; peak RAM is the largest process in the tree; peak VRAM is the largest
+  nvidia-smi sum over the tree, polled every 0.2 s.
+- `check_score.py`: builds perfect and known-error outputs from `truth.json` and checks every count
+  `score.py` gives.
+- Word rule: words are runs of letters or of digits after NFKC, with LaTeX Greek letters read as
+  symbols and other LaTeX commands dropped, so a drawn `mc²` and LaTeX `mc^{2}` score the same.
+  CER is measured on those words.
 
 The local set is about 20 real pages: the two chapters used on 2026-11-16 plus a few two-column
 and footnote-heavy pages. The owner writes the ground truth in `in/`, which Git ignores.

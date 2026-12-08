@@ -31,21 +31,21 @@ findings change goes back into the plan through `update`.
 
 ### 2. Benchmark kit
 
-- [ ] 2.1 Add `docs/demos/2026-12-08-docling-check/make_pages.py` and its `truth.json` format
+- [x] 2.1 Add `docs/demos/2026-12-08-docling-check/make_pages.py` and its `truth.json` format
   (notes.md#benchmark-kit). Reuse the sentences and fonts from the 2026-11-16 generator. It also
   writes the same pages as one image-only PDF. Verify: it generates the set twice with identical
   bytes; a spot check of 3 pages against `truth.json` by eye; the PDF opens with `open_source`
   and has as many pages as the set.
-- [ ] 2.2 Freeze the JSON export shape (`schema_version: 1`, notes.md#d2) in notes.md. Verify:
+- [x] 2.2 Freeze the JSON export shape (`schema_version: 1`, notes.md#d2) in notes.md. Verify:
   `truth.json` uses the same block fields.
-- [ ] 2.3 Add `score.py` (notes.md#benchmark-kit). It scores text-format output for WER, CER,
+- [x] 2.3 Add `score.py` (notes.md#benchmark-kit). It scores text-format output for WER, CER,
   inserted words and repeated lines (R14, R15, R19, R20), and JSON-format output for the R16
   measures. It prints counts only. Verify: hand-made outputs in both formats, scored perfect
   and with known errors, give the expected numbers.
 - [ ] 2.4 Add `measure.py` for cold load, warm pages/s and peak RAM and VRAM (R17). Verify: it
   runs on Paddle, and its whole-run wall times for the 14-page self-made set and the 9-page English
   chapter are within 20% of the 2026-11-16 GPU figures (5.7 s and 14.4 s).
-- [ ] 2.5 Run today's `main` with `--extra gpu` and with `--extra cpu` on the self-made set and
+- [x] 2.5 Run today's `main` with `--extra gpu` and with `--extra cpu` on the self-made set and
   store each extra's default output as its Paddle baseline in the demo folder (R1), since the two
   builds differ slightly. Verify: files committed; the device recorded for each.
 
