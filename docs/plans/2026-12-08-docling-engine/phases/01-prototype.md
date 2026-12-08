@@ -5,7 +5,7 @@ status: draft
 branch: null
 base: null
 delivers: []
-design_review: { status: none, rounds: 0, last: null }
+design_review: { status: changes-requested, rounds: 1, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: null
 ---

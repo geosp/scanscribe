@@ -3,7 +3,7 @@ title: Granite Docling 500M as a second, selectable engine
 status: draft
 created: 2026-12-08
 updated: 2026-12-08
-design_review: { status: none, rounds: 0, last: null }
+design_review: { status: changes-requested, rounds: 1, last: 2026-12-08 }
 approved: null
 adr_review: null
 ---
