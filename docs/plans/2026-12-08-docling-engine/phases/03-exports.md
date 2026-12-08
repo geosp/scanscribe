@@ -1,13 +1,13 @@
 ---
 phase: 3
 title: Structured exports and docs
-status: draft
+status: approved
 branch: null
 base: null
 delivers: [R5, R6, R7, R8]
 design_review: { status: passed, rounds: 2, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
-approved: null
+approved: 2026-12-08
 ---
 
 # Phase 03 · Structured exports and docs
