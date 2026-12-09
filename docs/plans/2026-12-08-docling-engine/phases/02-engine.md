@@ -23,7 +23,7 @@ before.
 
 ### 1. Packaging
 
-- [ ] 1.1 Add the `docling` extra and extend `[tool.uv] conflicts` to all three extras (D5).
+- [x] 1.1 Add the `docling` extra and extend `[tool.uv] conflicts` to all three extras (D5).
   Add `torch`, `torch.*`, `torchvision`, `torchvision.*`, `transformers`, `transformers.*`,
   `docling_core` and `docling_core.*`
   to the mypy `ignore_missing_imports` override. Re-lock. Verify: `uv lock --check`; `uv sync

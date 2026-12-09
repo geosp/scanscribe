@@ -164,3 +164,15 @@ SCANSCRIBE_MODEL_TESTS=1 <env>/bin/python -m pytest tests/test_model.py
 | --- | --- | --- | --- |
 | `gpu` | `gpu:0` | byte-identical | byte-identical |
 | `cpu` | `cpu` | byte-identical | byte-identical |
+
+## Phase 02 task 1.1: the `licenses` job on PR #20
+
+CI run on commit `d3937ca`: every job passed except `licenses` and `links` (and so `ci-ok`).
+
+- **`licenses` failed** on licenses outside the allowlist, all brought in by the `docling` extra:
+  - 8 `nvidia-*` packages (`cublas`, `cuda-cccl`, `cuda-nvrtc`, `cufile`, `cusolver`, `cusparse`, `nvjitlink`, `nvtx`): `LicenseRef-NVIDIA-Proprietary`;
+  - `torch` 2.15.0: `Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib` (`BSL-1.0` and the LLVM exception aren't allowlisted);
+  - `regex`: `Apache-2.0 AND CNRI-Python`.
+  - No vulnerable package at severity high or above.
+  - The owner decides the allowlist (issue #1) before this merges.
+- **`links` failed** on one link inside a verbatim reviewer report, `docs/reviews/2026-12-08-docling-engine/raw/impl-review-phase-01-round-01-contract.md`, which quotes this README's `set/pages.pdf` link; from `raw/` it resolves to a file that doesn't exist. Raw reports are kept unchanged.
