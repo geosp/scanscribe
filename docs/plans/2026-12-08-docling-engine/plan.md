@@ -1,8 +1,8 @@
 ---
 title: Granite Docling 500M as a second, selectable engine
-status: in-progress
+status: implemented
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 design_review: { status: waived, rounds: 3, last: 2026-12-08 }
 approved: 2026-12-08
 adr_review: null
@@ -18,11 +18,11 @@ PaddleOCR, which returns flat text. Paddle stays the default and unchanged (R1).
   It needs an NVIDIA GPU (R22); its `docling` extra never installs beside Paddle's extras (D5).
 - `--format text` (default) works with both; `markdown|json|html` with Docling only (R5).
 - Runs offline once cached (R12, R21), in batches of 4 pages; a cancel waits for the batch (D6).
-- New API (`extract`, `export_document`, D1 to D3), experimental (D9); ADR-0004 records it (D11).
+- New API (`extract`, `export_document`, D1 to D3), under semver from `v0.3.0` (D9, D11).
 
 Phase 01 benchmarks a self-made page set and checks VRAM and speed (R17); 02 adds the engine with
 text output; 03 the structured formats; 04 scores Docling (R14 to R17, R19, R20). A miss in 01
-returns the plan to `update`; one in 04 ships Docling as experimental and returns it there.
+returns the plan to `update`; one in 04 ships it experimental. 04 passed: Docling is supported.
 
 ```text
 open_source ─> load_engine          ─> ocr_source     ─> format_pages                       (paddle, default)
@@ -88,7 +88,8 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
 - **Self-made set**: generated benchmark pages with known text and structure, committed with their
   generator, as page images and as one image-only PDF with the same pages. **Local set**: about 20
   real pages in the owner's `in/` folder, with ground truth the owner checks by hand; only counts
-  leave the machine. The **local chapter** is one 9-page English chapter from it.
+  leave the machine. The **local chapter** is one 9-page English chapter from it. Both were
+  dropped from phase 04 on 2026-12-09 (owner's choice): only the self-made set is scored.
 - **`score.py`**: the benchmark scorer (notes.md#benchmark-kit). On text output it measures WER
   (word error rate), the inserted-word rate (output words absent from the ground truth, one for one)
   and looping pages (R20). On JSON output it measures R16's structure scores against the ground
@@ -208,25 +209,25 @@ they do with Paddle. Progress stays per page; cancellation waits for at most one
 
 ### R14 · Docling's text accuracy is close to Paddle's
 
-On each set, Docling's WER must be at most 1 percentage point above Paddle's, run with the `gpu`
+On the self-made set, Docling's WER must be at most 1 percentage point above Paddle's, run with the `gpu`
 extra. Each engine runs in its own environment (D5), and `score.py` compares the saved outputs.
-- **Given** both engines on the self-made set and on the local set, **when** `score.py` runs, **then** the gap is ≤ 1 pp on each set.
+- **Given** both engines on the self-made set, **when** `score.py` runs, **then** the gap is ≤ 1 pp.
 
 ### R19 · Docling's text accuracy is high on its own
 
-On each set, Docling's WER must be below 3%.
-- **Given** Docling on each set, **when** `score.py` runs, **then** its WER is < 3% on each.
+On the self-made set, Docling's WER must be below 3%.
+- **Given** Docling on the self-made set, **when** `score.py` runs, **then** its WER is < 3%.
 
 ### R15 · Docling invents almost no text
 
-On each set, words in Docling's output that aren't in the ground truth must be ≤ 0.5% of its words.
-- **Given** Docling's output on each set, **when** it is scored, **then** the inserted-word rate is ≤ 0.5%.
+On the self-made set, words in Docling's output that aren't in the ground truth must be ≤ 0.5% of its words.
+- **Given** Docling's output on the self-made set, **when** it is scored, **then** the inserted-word rate is ≤ 0.5%.
 
 ### R20 · Docling never loops on a page
 
 No page in Docling's output may repeat a line, or a run of 3 to 20 words, more than twice in a
 row; the word runs catch a loop inside one paragraph line.
-- **Given** Docling's output on both sets, **when** `score.py` counts looping pages, **then** it finds none.
+- **Given** Docling's output on the self-made set, **when** `score.py` counts looping pages, **then** it finds none.
 
 ### R16 · Docling recovers structure
 
@@ -239,8 +240,7 @@ On the self-made set, Docling must reach each of these:
 
 ### R17 · Docling fits the owner's GPU
 
-Docling must stay within these limits on the self-made set in phase 01 and on the local chapter in
-phase 04. A cached cold load runs from process start to page 1's progress line, with the weights
+Docling must stay within these limits on the self-made set, in phase 01 and again in phase 04. A cached cold load runs from process start to page 1's progress line, with the weights
 already downloaded; the warm rate is all pages over (wall time − cold load), as `measure.py`
 reports.
 - **Given** the RTX 3060 12 GB, **when** it runs, **then** peak VRAM is ≤ 8 GB, the warm rate is ≥ 0.5 pages/s and a cached cold load takes ≤ 60 s.
@@ -380,9 +380,11 @@ waiting for close (the code would contradict two accepted ADRs from phase 02 on)
 
 - The model loops or invents text → D6 caps tokens, R11 and R18 flag capped pages; R15 and R20
   measure the rest in phase 04. Repeats under the cap are not caught at run time (Non-goals).
-- Dense real pages miss R17 on the local chapter in phase 04, although batches of 4 passed on the
-  self-made set in phase 01 → the plan returns to `update`; the options are larger batches within
-  8 GB, relaxing R17 with the owner, or shipping Docling as experimental (D9).
+- Real pages are harder than the self-made set, and since 2026-12-09 none is scored: Docling may
+  read real books worse, or more slowly (dense pages take the fine route and split batches), than
+  R14 to R20 show → the README says the results come from self-made pages; the phase 02 and 03
+  manual checks on a real 7-page sample found no invented or looping text. A real-page problem
+  found later is a fix within semver, or a new plan.
 - The model misses R14 to R20 in phase 04 → it ships as experimental (D9), and the plan returns
   to `update` before close.
 - Upstream changes DocLang or the `docling-core` API → pinned model revision (D7) and a pinned
@@ -403,8 +405,8 @@ waiting for close (the code would contradict two accepted ADRs from phase 02 on)
 - **Rollback before the tag:** revert the phase PRs newest first. Reverting phase 02 restores
   `pyproject.toml`'s two-extra `conflicts` rule, `uv.lock` and `AGENTS.md` and removes ADR-0004's
   draft and the phase's decision-log lines; check with `uv lock --check`.
-- **After the tag:** a fix is a new tag. While Docling is experimental (D9), its names can be
-  removed in a minor version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0`; it
+- **After the tag:** a fix is a new tag. Docling's names are under semver from `v0.3.0` (D9),
+  so removing one needs a major version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0`; it
   needs the three-extra rule only if it offers Docling (ADR-0003, notes.md#downstream). Undoing
   that means pinning the earlier tag, a step for that owner, outside this plan.
 - **Model weights:** removing the extra or reverting leaves the weights in the Hugging Face cache;
@@ -441,7 +443,7 @@ None.
 | 01 | Prototype and benchmark kit | (evidence for D4, D6, D7, R17) | done | 9/9 |
 | 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | done | 12/12 |
 | 03 | Structured exports and docs | R5–R8 | done | 8/8 |
-| 04 | Evaluation and release | R14–R17, R19, R20 | approved | 0/9 |
+| 04 | Evaluation and release | R14–R17, R19, R20 | done | 8/8 |
 
 ## Decision log
 
@@ -481,3 +483,7 @@ None.
   real-docling-core tests run with the model tests, since R9's check fails any other run that
   imports docling-core. The Ctrl-C stub and `pages_never_read` move in phase 03 change no
   assertion (R1). No requirement or decision changes.
+- 2026-12-09 · phase 04 before task 1.1 · The local set and the 9-page chapter are dropped (owner's
+  choice): R14, R15, R17, R19 and R20 are judged on the self-made set only, and Docling becomes
+  supported if they pass (D9). Real pages are a Risk. Owner's choice: no new design review (waiver
+  in reviews.md).

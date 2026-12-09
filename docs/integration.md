@@ -24,8 +24,7 @@ Depend on scanscribe through a Git tag, never a branch. uv doesn't inherit extra
 `[tool.uv] conflicts`, indexes or `[tool.uv.sources]` from a dependency, so a project that depends
 on scanscribe copies them from the tag it pins.
 
-Up to `v0.2.0` there are two extras. The Docling engine adds a third, `docling`, first in the tag
-after `v0.2.0` (planned as `v0.3.0`).
+Up to `v0.2.0` there are two extras. The Docling engine adds a third, `docling`, from `v0.3.0`.
 
 - **A project that stays on Paddle** keeps its `cpu` and `gpu` extras and its two-extra
   `conflicts` rule when it moves to that tag. Its lock then holds no PyTorch or docling-core.
@@ -76,13 +75,12 @@ RTX 3060 for a page that runs to the token cap. A server's watchdog should allow
 
 ## Adopting the Docling engine
 
-The Docling names are **experimental** (listed in `scanscribe.EXPERIMENTAL`) and may change in a
-minor version until the README calls Docling supported. A caller that adopts them should pin an
-exact tag and expect to adjust its code when it moves to a newer one.
+The Docling names follow semantic versioning from `v0.3.0`, like the rest of `__all__`
+(`scanscribe.EXPERIMENTAL` is empty). A caller that adopts them should pin `v0.3.0` or later.
 
 The Docling path mirrors the Paddle one:
 
-| Step | Paddle (stable) | Docling (experimental) |
+| Step | Paddle | Docling |
 | --- | --- | --- |
 | Load the engine once | `load_engine(lang, device, on_device=...)` | `load_document_engine(device, on_device=...)` |
 | Open and pre-check the input | `open_source(path, dpi, columns)` | `open_source(path, dpi, 1)` |

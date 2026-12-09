@@ -31,7 +31,7 @@ class DocumentEngine(Protocol):
 
     `read_pages` takes up to `batch_size` numbered RGB pages and returns one `PageResult` per
     page, in the order given. `name` and `model_revision` identify the engine in a
-    `DocumentResult`. Experimental until the README calls Docling supported (D9).
+    `DocumentResult`.
     """
 
     name: str
@@ -123,7 +123,6 @@ def load_document_engine(
     `load_engine` does. The Docling stack is imported here and only here (R9). Raises
     `EngineMissingError` without the `docling` extra (R3), and `InputError` without a usable
     CUDA GPU, before the model loads (R22), or for a model neither cached nor downloadable (R21).
-    Experimental until the README calls Docling supported (D9).
     """
     adapter = _import_adapter(
         "scanscribe.docling_engine", _DOCLING_MODULES, DOCLING_MISSING_MESSAGE

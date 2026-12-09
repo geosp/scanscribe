@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
 supersedes: ADR-0001
 plan: docs/plans/2026-12-08-docling-engine
@@ -37,4 +37,6 @@ This ADR supersedes ADR-0001 and amends ADR-0002.
 
 ## Outcome
 
-To be completed in the plan's phase 04: whether Docling is supported (its names leave `EXPERIMENTAL`) or stays experimental, then accepted by the owner.
+Docling is supported from `v0.3.0` (plan phase 04, 2026-12-09). It met every evaluation threshold on the self-made benchmark pages, the only set scored by the owner's choice: see the [README](../../README.md#docling-evaluation). Every Docling name has left `scanscribe.EXPERIMENTAL`, which is now empty, so all of `__all__` is under semver again, as ADR-0002 says.
+
+`EXPERIMENTAL` stays as the mechanism for a future engine: a name listed there is public but outside semver until its own evaluation passes.

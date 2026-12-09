@@ -4,7 +4,7 @@ Shared instructions for every coding agent working in this repository. Claude Co
 
 ## What this project is
 
-**scanscribe** is a command-line tool that OCRs scanned PDFs and folders of page images (for example, phone or Kindle screenshots of a book) into page-marked plain text. The default engine is PaddleOCR, which runs on an NVIDIA GPU when one is available and falls back to the CPU otherwise. A second, experimental engine, Granite Docling (`--engine docling`), reads whole pages into structured results and runs only on an NVIDIA GPU. Its output feeds downstream study tools such as Skill Central's `study-book-chapter`.
+**scanscribe** is a command-line tool that OCRs scanned PDFs and folders of page images (for example, phone or Kindle screenshots of a book) into page-marked plain text. The default engine is PaddleOCR, which runs on an NVIDIA GPU when one is available and falls back to the CPU otherwise. A second engine, Granite Docling (`--engine docling`), reads whole pages into structured results and runs only on an NVIDIA GPU. Its output feeds downstream study tools such as Skill Central's `study-book-chapter`.
 
 **Status:** the `scanscribe` command is implemented (plan `docs/plans/2026-11-16-rebuild-cli/`). The previous prototype lives outside this repository and is reference material only.
 

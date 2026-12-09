@@ -68,7 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "OCR a scanned PDF or a folder of page images into page-marked plain text. "
             "The default Paddle engine uses the GPU when one is available and the CPU otherwise; "
-            "--engine docling (experimental) needs an NVIDIA GPU."
+            "--engine docling needs an NVIDIA GPU."
         ),
     )
     parser.add_argument("input", type=Path, help="a PDF file, or a folder of page images")
@@ -104,7 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=ENGINES,
         default="paddle",
         help=(
-            "OCR engine: paddle, or docling (Granite Docling, experimental: NVIDIA GPU only, "
+            "OCR engine: paddle, or docling (Granite Docling: NVIDIA GPU only, "
             "detects the language itself, reads whole pages) (default: paddle)"
         ),
     )
