@@ -245,3 +245,26 @@ are judged on the self-made set only, and Docling is called supported if they pa
 changes approved requirements, which would set the design review to `changes-requested`. Owner's
 choice: no new design review, because the change narrows scope and adds no design. Overridden: a
 fresh-context review of the narrowed criteria and of the real-page Risk.
+
+## 2026-12-09 · impl-review · phase 04 · round 1 · passed
+Diff base `09d6ab0`, reviewed at `dd757e1`. Summary: docs/reviews/2026-12-08-docling-engine/impl-review-phase-04-round-01.md.
+Reviewers: contract ✅ · failure ✅ · scope ✅
+
+| ID | Sev | Lens | Concerns | Finding | Resolution |
+| --- | --- | --- | --- | --- | --- |
+| F153 | Nit | failure, scope | 2.2, 2.3, R1 | The offline pytest run and the Paddle byte-identical runs were at `1757e34`; later commits changed `__init__.py`, CLI help, a test and `uv.lock` | open |
+| F154 | Nit | all three | 2.2 | The network-blocked run maps the user to root, so 5 permission tests skipped; they passed only with the network up | open |
+| F155 | Nit | failure, scope | R17 | README and decision log say "4.3 GB"; `measure.py` reports GiB (4.29 GiB ≈ 4.6 GB) | open |
+| F156 | Nit | all three | R15, R19 | README and decision log quote the folder figures (0.39%) only; the PDF run is 0.46%, close to R15's 0.5% | open |
+| F157 | Nit | contract, scope | D9, D11 | The new test drops the check that every `EXPERIMENTAL` name is in `__all__`, though ADR-0004 keeps the set for future engines | open |
+| F158 | Nit | all three | D9 | Plan Summary and Rollout still read as experimental; notes.md still promises real-page WER and a local Paddle baseline in phase 04 | open |
+| F159 | Nit | contract, scope | R14 | Paddle's 30% WER comes from reading across columns, so R14's ≤ 1 pp gap tests little on this set; R19 bounds Docling alone | open |
+| F160 | Nit | contract | R14–R20 | Docling's self-made outputs aren't committed, so the phase 04 scores can't be re-scored or diffed later | open |
+| F161 | Nit | contract | D9 | README's "public API is exactly `__all__`" list still names only the Paddle API; the Docling names appear in a later section | open |
+| F162 | Nit | contract | D11 | The ADR index entry for ADR-0001 doesn't say it is superseded by ADR-0004 | open |
+| F163 | Nit | failure | D11 | `EXPERIMENTAL` isn't in `__all__`, so under ADR-0002 the mechanism ADR-0004 keeps is itself internal | open |
+| F164 | Nit | failure | 2.5, 2.6 | README and integration.md pin `@v0.3.0` before the tag exists; a skipped tag leaves a pin that fails to resolve | open |
+| F165 | Nit | contract | 2.4, 2.5 | The diff records neither the 2.5 check-suite run nor the owner's acceptance of ADR-0004 (only the commit message) | open |
+| F166 | Nit | failure | R1 | R1 lets `test_entry_point.py`'s pinned lists only gain entries; this phase replaced a test | open |
+| F167 | Nit | scope | process | The phase file still showed `impl_review: none` while round 1's reports were committed | open |
+| F168 | Nit | contract | 2.6 | Task 2.6 (tag command) is unticked | open |
