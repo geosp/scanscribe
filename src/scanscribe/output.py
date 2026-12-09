@@ -8,6 +8,9 @@ import secrets
 import stat
 from pathlib import Path
 
+from scanscribe.engine import UsageError
+from scanscribe.results import DocumentResult
+
 
 def format_pages(pages: list[list[str]]) -> str:
     """Join pages in the prototype's format (R3).
@@ -17,6 +20,27 @@ def format_pages(pages: list[list[str]]) -> str:
     """
     return "\n\n".join(
         f"--- Page {number} ---\n" + "\n".join(lines) for number, lines in enumerate(pages, 1)
+    )
+
+
+FORMATS = ("text",)
+"""The formats `export_document` writes. Phase 03 adds markdown, json and html (docling plan D3)."""
+
+
+def export_document(result: DocumentResult, format: str = "text") -> str:
+    """Write a document engine's result in one format (docling plan D3).
+
+    The text format is `format_pages` over each page's block texts in reading order, page
+    headers and footers included, one line per line of text; a block without text adds nothing.
+    Truncated and undecodable pages keep their page marker, empty. Experimental (D9).
+    """
+    if format not in FORMATS:
+        raise UsageError(f"unknown format {format!r}; choose from: {', '.join(FORMATS)}")
+    return format_pages(
+        [
+            [line for block in page.blocks if block.text for line in block.text.split("\n")]
+            for page in result.pages
+        ]
     )
 
 
