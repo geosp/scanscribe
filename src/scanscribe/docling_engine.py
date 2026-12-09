@@ -200,8 +200,8 @@ class DoclingEngine:
             tokenize=True,
             return_dict=True,
             return_tensors="pt",
-            padding=True,
-            processor_kwargs={"fine_route": fine},
+            # Transformers 5 warns on every call if padding is passed outside processor_kwargs.
+            processor_kwargs={"fine_route": fine, "padding": True},
         ).to(self._device, dtype=torch.bfloat16)
 
     def _fine_route(self, image: Image.Image) -> bool:

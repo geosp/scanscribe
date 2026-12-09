@@ -177,3 +177,18 @@ CI run on commit `d3937ca`: every job passed except `licenses` and `links` (and 
   - The owner decides the allowlist (issue #1) before this merges.
 - **`links` failed** on one link inside a verbatim reviewer report, `docs/reviews/2026-12-08-docling-engine/raw/impl-review-phase-01-round-01-contract.md`, which quotes this README's `set/pages.pdf` link; from `raw/` it resolves to a file that doesn't exist. Raw reports are kept unchanged.
 - **Owner's decision (2026-12-08, issue #1):** allow NVIDIA's CUDA packages, `torch` and `regex` by name (`allow-dependencies-licenses` in `.github/workflows/ci.yml`), leaving the license allowlist unchanged, and skip `docs/reviews/*/raw/` in the link check. On commit `52719a6` every CI job passes, `ci-ok` included.
+
+## Phase 02: a scanned book through the CLI (manual check)
+
+The owner's own copy of a scanned Spanish non-fiction book (155 pages, typeset, with pen marks and specks), kept in the git-ignored `in/` and never committed. Seven pages were cut into a sample with pypdfium2 to cover its layouts: running headers and page numbers, a footnote, a figure drawn as a three-column list, a two-column comparison box, an indented psalm quotation, a boxed list and a table printed sideways. Run by the coding agent on 2026-12-08, on `gpu:0` (RTX 3060 12 GB), with the `docling` extra:
+
+```bash
+scanscribe in/panorama-sample.pdf -o out/panorama-sample-docling.txt --engine docling
+```
+
+- **Run:** exit 0 in 23 s wall for 7 pages, model load included; no page flagged; 7 page markers.
+- **Transformers warning, fixed:** the first run printed `Kwargs passed to processor.__call__ have to be in processor_kwargs dict` 9 times on stderr, because `padding=True` was passed outside `processor_kwargs`. Transformers 5.27 still applied it (`processing_utils.py` merges loose arguments in), so the output was right. After the fix, stderr has only scanscribe's own lines and the output is byte-identical.
+- **Text:** accents, ñ, ¿ and ¡ read correctly. Pages 1 and 7 were checked against their images line by line; the other 5 were read for sense only. About 8 words across the 7 pages read wrong: a dropped or wrong letter, a lost tilde, and one word under a pen mark. There are also 2 stray apostrophes from specks. No invented sentences, no repeated lines.
+- **Structure in text:** running headers and page numbers come out as their own lines, and the footnote sits at the page's end, with its superscript reference dropped from the body. The quoted poem keeps one line per verse. Every paragraph is one line.
+- **Tables in text:** cells are joined by spaces (D2), so in plain text column boundaries can't be told apart; phase 03's Markdown export keeps them. The sideways table was turned upright and read row by row in the right order. One cell's last line moved into the cell beside it.
+- **Italics:** the model wraps an italic title in Markdown asterisks inside the paragraph's text (2 places). `docling-core` passes that through as item text, so the text format shows `*…*`. Left as is; noted for phase 03 and 04.

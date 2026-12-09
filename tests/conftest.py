@@ -429,8 +429,18 @@ def _docling_modules(state: FakeDocling) -> dict[str, types.ModuleType]:
         tokenizer = Tokenizer()
 
         def apply_chat_template(
-            self, conversations: list[Any], *, processor_kwargs: dict[str, Any], **_: Any
+            self,
+            conversations: list[Any],
+            *,
+            add_generation_prompt: bool,
+            tokenize: bool,
+            return_dict: bool,
+            return_tensors: str,
+            processor_kwargs: dict[str, Any],
         ) -> _Inputs:
+            # No **kwargs: Transformers 5 warns on every call about a processor argument
+            # passed loose instead of in processor_kwargs, so here it is a TypeError.
+            assert processor_kwargs["padding"] is True
             colors = []
             for conversation in conversations:
                 image = conversation[0]["content"][0]["image"]
