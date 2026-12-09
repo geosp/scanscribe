@@ -1,11 +1,11 @@
 ---
 title: Granite Docling 500M as a second, selectable engine
-status: implemented
+status: closed
 created: 2026-12-08
 updated: 2026-12-09
 design_review: { status: waived, rounds: 3, last: 2026-12-08 }
 approved: 2026-12-08
-adr_review: null
+adr_review: 2026-12-09
 ---
 
 # Granite Docling 500M as a second, selectable engine
