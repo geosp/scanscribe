@@ -272,6 +272,7 @@ In a fresh clone at `1757e34`: `uv sync --locked` (no extra), then `uv run pytes
 - `paddle`, `paddleocr`, `torch`, `transformers` and `docling_core` are not importable in that environment.
 - **305 passed, 11 skipped** with no network, and the `HF_HOME` folder stayed empty. 6 skips are the opt-in `model` tests. The other 5 are permission tests that skip under root, which `unshare -rn` maps the user to; run as the normal user with the network up, the suite gives 310 passed, 6 skipped.
 - CI's three `uv sync` steps in `.github/workflows/ci.yml` pass no `--extra`.
+- **Rerun at `55a9607`** (after the impl review, F153 and F154), in a fresh clone with the same setup, under `unshare -c -n`, which cuts the network but keeps the normal user: **310 passed, 6 skipped**, the 6 being the opt-in `model` tests; `HF_HOME` stayed empty.
 
 ### Task 2.3: Paddle unchanged (R1)
 
@@ -281,3 +282,5 @@ Each Paddle extra on `set/` and `set/pages.pdf`, compared with `cmp` against [ba
 | --- | --- | --- | --- |
 | `gpu` | `gpu:0` | byte-identical | byte-identical |
 | `cpu` | `cpu` | byte-identical | byte-identical |
+
+Rerun at `55a9607` (F153): `gpu` on `gpu:0`, folder and PDF, still byte-identical. The `cpu` runs weren't repeated: the code changes since `1757e34` are docstrings, help text, the version and `EXPERIMENTAL`, none of which reaches the OCR output.

@@ -252,19 +252,20 @@ Reviewers: contract ✅ · failure ✅ · scope ✅
 
 | ID | Sev | Lens | Concerns | Finding | Resolution |
 | --- | --- | --- | --- | --- | --- |
-| F153 | Nit | failure, scope | 2.2, 2.3, R1 | The offline pytest run and the Paddle byte-identical runs were at `1757e34`; later commits changed `__init__.py`, CLI help, a test and `uv.lock` | open |
-| F154 | Nit | all three | 2.2 | The network-blocked run maps the user to root, so 5 permission tests skipped; they passed only with the network up | open |
-| F155 | Nit | failure, scope | R17 | README and decision log say "4.3 GB"; `measure.py` reports GiB (4.29 GiB ≈ 4.6 GB) | open |
-| F156 | Nit | all three | R15, R19 | README and decision log quote the folder figures (0.39%) only; the PDF run is 0.46%, close to R15's 0.5% | open |
-| F157 | Nit | contract, scope | D9, D11 | The new test drops the check that every `EXPERIMENTAL` name is in `__all__`, though ADR-0004 keeps the set for future engines | open |
-| F158 | Nit | all three | D9 | Plan Summary and Rollout still read as experimental; notes.md still promises real-page WER and a local Paddle baseline in phase 04 | open |
-| F159 | Nit | contract, scope | R14 | Paddle's 30% WER comes from reading across columns, so R14's ≤ 1 pp gap tests little on this set; R19 bounds Docling alone | open |
-| F160 | Nit | contract | R14–R20 | Docling's self-made outputs aren't committed, so the phase 04 scores can't be re-scored or diffed later | open |
-| F161 | Nit | contract | D9 | README's "public API is exactly `__all__`" list still names only the Paddle API; the Docling names appear in a later section | open |
-| F162 | Nit | contract | D11 | The ADR index entry for ADR-0001 doesn't say it is superseded by ADR-0004 | open |
-| F163 | Nit | failure | D11 | `EXPERIMENTAL` isn't in `__all__`, so under ADR-0002 the mechanism ADR-0004 keeps is itself internal | open |
-| F164 | Nit | failure | 2.5, 2.6 | README and integration.md pin `@v0.3.0` before the tag exists; a skipped tag leaves a pin that fails to resolve | open |
-| F165 | Nit | contract | 2.4, 2.5 | The diff records neither the 2.5 check-suite run nor the owner's acceptance of ADR-0004 (only the commit message) | open |
-| F166 | Nit | failure | R1 | R1 lets `test_entry_point.py`'s pinned lists only gain entries; this phase replaced a test | open |
-| F167 | Nit | scope | process | The phase file still showed `impl_review: none` while round 1's reports were committed | open |
-| F168 | Nit | contract | 2.6 | Task 2.6 (tag command) is unticked | open |
+| F153 | Nit | failure, scope | 2.2, 2.3, R1 | The offline pytest run and the Paddle byte-identical runs were at `1757e34`; later commits changed `__init__.py`, CLI help, a test and `uv.lock` | fixed: offline pytest rerun at 55a9607 and Paddle `gpu` rerun byte-identical (demo README); `cpu` not rerun, since only docstrings, help, version and `EXPERIMENTAL` changed |
+| F154 | Nit | all three | 2.2 | The network-blocked run maps the user to root, so 5 permission tests skipped; they passed only with the network up | fixed: rerun under `unshare -c -n` as the normal user, 310 passed, 6 skipped (model tests only) (demo README) |
+| F155 | Nit | failure, scope | R17 | README and decision log say "4.3 GB"; `measure.py` reports GiB (4.29 GiB ≈ 4.6 GB) | fixed: README, decision log and demo README give 4.29 GiB (4.6 GB) (55a9607) |
+| F156 | Nit | all three | R15, R19 | README and decision log quote the folder figures (0.39%) only; the PDF run is 0.46%, close to R15's 0.5% | fixed: README and decision log give both the folder (0.39%) and PDF (0.46%) figures (55a9607) |
+| F157 | Nit | contract, scope | D9, D11 | The new test drops the check that every `EXPERIMENTAL` name is in `__all__`, though ADR-0004 keeps the set for future engines | fixed: `test_no_public_name_is_experimental` also checks `__all__ >= EXPERIMENTAL`; seen failing with a non-public name added (55a9607) |
+| F158 | Nit | all three | D9 | Plan Summary and Rollout still read as experimental; notes.md still promises real-page WER and a local Paddle baseline in phase 04 | fixed: plan Summary and Rollout, notes.md Thresholds and Benchmark kit (55a9607) |
+| F159 | Nit | contract, scope | R14 | Paddle's 30% WER comes from reading across columns, so R14's ≤ 1 pp gap tests little on this set; R19 bounds Docling alone | accepted: R14 is met as written; R19 (< 3%) bounds Docling's WER on its own |
+| F160 | Nit | contract | R14–R20 | Docling's self-made outputs aren't committed, so the phase 04 scores can't be re-scored or diffed later | fixed: `baseline/docling-<folder|pdf>.<txt|json>` committed, self-made pages only (55a9607) |
+| F161 | Nit | contract | D9 | README's "public API is exactly `__all__`" list still names only the Paddle API; the Docling names appear in a later section | fixed: README's public-API list names the Docling functions and types (55a9607) |
+| F162 | Nit | contract | D11 | The ADR index entry for ADR-0001 doesn't say it is superseded by ADR-0004 | fixed: the ADR index marks ADR-0001 superseded by ADR-0004; the ADR itself unchanged (55a9607) |
+| F163 | Nit | failure | D11 | `EXPERIMENTAL` isn't in `__all__`, so under ADR-0002 the mechanism ADR-0004 keeps is itself internal | accepted: phase 02 design; ADR-0004 defines `EXPERIMENTAL` as the mechanism |
+| F164 | Nit | failure | 2.5, 2.6 | README and integration.md pin `@v0.3.0` before the tag exists; a skipped tag leaves a pin that fails to resolve | accepted: the plan's Rollout bumps, merges, then the owner tags; the tag command goes in the PR (2.6) |
+| F165 | Nit | contract | 2.4, 2.5 | The diff records neither the 2.5 check-suite run nor the owner's acceptance of ADR-0004 (only the commit message) | accepted: the check suite and the owner's acceptance of ADR-0004 (2026-12-09, in the session) are recorded at `done` |
+| F166 | Nit | failure | R1 | R1 lets `test_entry_point.py`'s pinned lists only gain entries; this phase replaced a test | accepted: the replaced test was added by this plan in phase 02, not a pre-existing pinned list |
+| F167 | Nit | scope | process | The phase file still showed `impl_review: none` while round 1's reports were committed | accepted: `impl_review` set when the round was recorded |
+| F168 | Nit | contract | 2.6 | Task 2.6 (tag command) is unticked | accepted: ticked when the PR description carries the tag command |
+Fixes: 9 Nits (F153-F158, F160-F162). Accepted: 7 Nits. 310 passed, 6 skipped. `impl_review` is `passed`.

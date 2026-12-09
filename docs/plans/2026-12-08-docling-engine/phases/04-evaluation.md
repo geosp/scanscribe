@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: Evaluation and release
-status: in-progress
+status: impl-reviewed
 branch: feat/19-docling-evaluation
 base: 09d6ab045b0e471200dc8288cb7835ae67ee24e5
 delivers: [R14, R15, R16, R17, R19, R20]
