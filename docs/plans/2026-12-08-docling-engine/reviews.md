@@ -228,3 +228,13 @@ Fixes: 9 (F134 Major; F136-F138, F142, F145, F147, F150, F152), each test seen f
 again with its fix reverted, except the F138 drift guard and the test-only F145, F150 and F152,
 checked by mutation. Accepted: 10 Nits. 310 passed, 6 skipped; the real-model tests, including
 both real-docling-core tests, 6 passed on `gpu:0`. `impl_review` is `passed`.
+
+## 2026-12-09 · done · phase 03
+Gate passed. Repository checks before closing: `uv sync --locked`, ruff, ruff format, mypy, pytest
+(310 passed, 6 skipped), `sync_agents.py --check`. Model tests on `gpu:0` (RTX 3060) pass (6).
+Owner skipped a follow-up impl-review round (the one Major, F134, is fixed and pinned by tests).
+Manual OCR check: the 7-page scanned-book sample through `--engine docling` on `gpu:0` in all four
+formats, about 23 s each: 7 page markers in order in text, Markdown and HTML; 62 blocks of 5 kinds
+with page numbers and boxes in JSON; 8 headings and 4 tables in both Markdown and HTML, matching the
+JSON; no page cut off, undecodable or unrendered; the text output equals the JSON blocks' text.
+No book text was recorded.
