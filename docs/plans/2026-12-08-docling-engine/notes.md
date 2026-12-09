@@ -148,6 +148,22 @@ Also rejected: vLLM (a serving stack, out of scope) and a hand-written DocLang p
 - A wall-clock limit per page, or a repeat check at run time: the token cap plus R20's scoring are
   enough for now.
 
+## Downstream
+
+uv settings for dependent projects, and the model cache. Checked on 2026-12-08 (phase 03 tasks
+2.1 and 2.4):
+
+- Two minimal scratch projects that depend on this checkout were locked with `uv lock`. One with
+  only `cpu` and `gpu` extras and the two-extra `conflicts` rule locked, with no PyTorch or
+  docling-core in its lock. One with `cpu`, `gpu` and `docling` extras and the three-extra rule
+  locked, and `uv sync --extra cpu --extra docling` was refused under the rule. So a dependent
+  project needs the three-extra rule only if it offers Docling (docs/integration.md).
+- With huggingface_hub 2.4.0, the model's folder
+  `~/.cache/huggingface/hub/models--ibm-granite--granite-docling-v2-500m/` holds only links; the
+  1.2 GB of weights sit in a shared store, `~/.cache/huggingface/hub/blobs/`. `hf cache rm
+  model/ibm-granite/granite-docling-v2-500m --dry-run` reported the whole 1.2 GB; deleting the
+  folder by hand would leave it.
+
 ## Thresholds
 
 The R14 to R17 numbers are proposals, fixed at approval and before any evaluation run. How they

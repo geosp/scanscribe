@@ -48,7 +48,8 @@ downstream tools.
   with Paddle, model caching and offline use, the GPU worst case per capped page (D6), that Docling
   needs an NVIDIA GPU on Linux (D8), where the model weights are cached and how to delete them, and
   the new options. Replace the "two extras" sentence in "depend on scanscribe from another uv
-  project" with the three-extra `conflicts` rule. Verify: every command in the README run once and
+  project" with the settings to copy, adding the three-extra `conflicts` rule for a project that
+  offers Docling (notes.md#downstream). Verify: every command in the README run once and
   its device noted.
 - [x] 2.2 Document the JSON schema (`schema_version: 1`) in the README. Verify: one export from a
   self-made page validated against it by hand.

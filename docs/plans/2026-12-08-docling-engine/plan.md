@@ -404,11 +404,12 @@ waiting for close (the code would contradict two accepted ADRs from phase 02 on)
   `pyproject.toml`'s two-extra `conflicts` rule, `uv.lock` and `AGENTS.md` and removes ADR-0004's
   draft and the phase's decision-log lines; check with `uv lock --check`.
 - **After the tag:** a fix is a new tag. While Docling is experimental (D9), its names can be
-  removed in a minor version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0` and
-  copies the three-extra rule (ADR-0003); undoing that means pinning the earlier tag, a step for
-  that owner, outside this plan.
+  removed in a minor version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0`; it
+  needs the three-extra rule only if it offers Docling (ADR-0003, notes.md#downstream). Undoing
+  that means pinning the earlier tag, a step for that owner, outside this plan.
 - **Model weights:** removing the extra or reverting leaves the weights in the Hugging Face cache;
-  deleting the model's folder under `~/.cache/huggingface/hub/` removes them.
+  `uv run hf cache rm model/ibm-granite/granite-docling-v2-500m` removes them. Deleting the model's
+  folder may not: recent `huggingface_hub` keeps weights in a shared store (notes.md#downstream).
 
 ## Open questions
 
@@ -470,3 +471,7 @@ None.
   1.1 renders them with docling-core, page headers and footers included, `html` as a body
   fragment, and a render failure is a `decode_error` (D2, notes.md#d2). A page without them exports
   as its page marker only (R8). Owner's choice: phase 03 stays approved without a new design review.
+- 2026-12-08 · phase 03 task 2.4 · A dependent project needs the three-extra `conflicts` rule only
+  if it offers Docling; a Paddle-only one keeps its two-extra rule. `hf cache rm`, not deleting the
+  model's folder, removes the weights. ADR-0004's consequence, Rollout and task 2.1 follow
+  (notes.md#downstream). No requirement or decision changes.
