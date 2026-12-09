@@ -5,7 +5,7 @@ status: approved
 branch: null
 base: null
 delivers: [R5, R6, R7, R8]
-design_review: { status: passed, rounds: 2, last: 2026-12-08 }
+design_review: { status: changes-requested, rounds: 2, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: 2026-12-08
 ---
@@ -23,9 +23,10 @@ downstream tools.
 ### 1. Exports
 
 - [ ] 1.1 Extend `export_document` in `output.py` with markdown, json and html (D3), using each
-  page's `markdown` and `html` from `docling-core` and page markers between pages (R7, syntax in notes.md#d2). JSON
-  follows the shape frozen in phase 01 (notes.md#d2), with each block's page number. Verify:
-  golden tests on fake results, including a paragraphs-only page that gains no structure (R8).
+  page's `markdown` and `html` from `docling-core` and page markers between pages (R7, syntax in
+  notes.md#d2). JSON follows the shape frozen in phase 01 (notes.md#d2), with each block's page
+  number. Verify: golden tests on fake results, including a paragraphs-only page that gains no
+  structure (R8).
 - [ ] 1.2 Add `--format`, the R5 check and suffix-by-format output names (R6). The existing output
   path checks apply unchanged. Extend the CLI-vs-library test (phase 02, 4.2) to every format.
   Verify: tests for R5, R6 and an output that would land inside a folder input.
@@ -35,8 +36,8 @@ downstream tools.
 ### 2. Documentation
 
 - [ ] 2.1 README: engines and what each supports, the `docling` extra and why it can't be combined
-  with Paddle, model caching and offline use, the CPU worst case per capped page (D6), Docling on
-  Windows running on the CPU (D5), where the model weights are cached and how to delete them, and
+  with Paddle, model caching and offline use, the GPU worst case per capped page (D6), that Docling
+  needs an NVIDIA GPU on Linux (D8), where the model weights are cached and how to delete them, and
   the new options. Verify: every command in the README run once and its device noted.
 - [ ] 2.2 Document the JSON schema (`schema_version: 1`) in the README. Verify: one export from a
   self-made page validated against it by hand.

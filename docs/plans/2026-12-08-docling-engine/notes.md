@@ -26,8 +26,8 @@ below). Marks: **verified**, **changed** (differs from what the plan assumed), *
 - **Verified.** `trust_remote_code` is not needed: the repository has no Python files, and
   Transformers 5.27.0 loads `granite_docling` natively.
 - **Verified.** Stack: `transformers>=5.23.0` (5.27.0 installed), `torch` 2.15.0, `torchvision`
-  0.29.2 (**new**: the processor needs it), `pillow`, `docling-core` 2.110.0. All install and load the
-  model on Python 3.11.14 and 3.12.12.
+  0.29.2 (**new**: the processor needs it), `pillow`, `docling-core` 2.110.0. All install and load
+  the model on Python 3.11.14 and 3.12.12.
 - **New.** `device_map=` needs the `accelerate` package; loading and then `.to(device)` works
   without it.
 - **Changed.** PyPI's `torch` 2.15.0 Linux wheel is built for **CUDA 13.2** (`nvidia-*-cu13`
@@ -38,9 +38,10 @@ below). Marks: **verified**, **changed** (differs from what the plan assumed), *
 - **Verified (R11).** A cut-off output (generation stopped by the cap mid-element) raises
   `ValueError: Invalid DocLang XML: no element found`. The decoder is strict XML; there is no
   lenient mode.
-- **Changed.** Docling's own CLI preset for this model is commented out in the model card
-  ("restore once Docling has the Granite Docling V2 presets"); `docling` 2.157.0 is the latest
-  release. Task 3.2's `DocumentConverter` comparison may not be runnable yet.
+- **Verified (task 3.2).** The model card's Docling section is commented out ("restore once
+  Docling has the Granite Docling V2 presets"), but `docling` 2.157.0 (a meta-package over
+  `docling-slim` 2.157.0) already ships the `granite_docling_v2_500m` VLM preset, listed as the
+  default by `docling models`. So the `DocumentConverter` comparison can run.
 - **Verified.** Languages on the model card include English and Spanish among 12.
 - **First CPU observation** (self-made page 1, 6 short lines, Python 3.12, AMD Ryzen 9 8945HS):
   cached load 1.8 s, 110 new tokens in 8.5 s, peak RSS about 6 GB, text exact. Not an R17
@@ -118,7 +119,7 @@ scanscribe's contracts live in that loop:
 
 Calling the model per page through Transformers keeps them. `docling-core`, a small pydantic
 package, still does the decoding and exporting, so no DocLang parsing is hand-written.
-When a Docling release supports this model (none did at phase 01 task 1.1), phase 01 runs
+Docling 2.157.0 supports this model (`--vlm-model granite_docling_v2_500m`), so phase 01 runs
 both paths on the self-made set. If the converter is clearly better (more than 1 pp
 WER or 5 pp on any R16 measure), the plan returns to `update`.
 
@@ -138,8 +139,7 @@ were chosen:
   These numbers ask for "usable without hand repair" on clean self-made pages.
 - **VRAM ≤ 8 GB:** leaves 4 GB of the 12 GB card for the desktop and other work.
 - **≥ 0.5 pages/s warm:** a 300-page book in ~10 min.
-- **CPU ≤ 30 min for 9 pages:** about 3 min a page, slow but usable for one chapter overnight or
-  over a coffee; the GPU is the expected device.
+- **No CPU limit:** dropped on 2026-12-08, when Docling became GPU-only (D8, R22).
 - **Per set, not pooled:** the local set is smaller and harder, and pooling would let the clean
   self-made pages hide a bad local result. Paddle's baseline on both sets is measured in phase 01
   (self-made) and phase 04 (local), with the same `score.py`.

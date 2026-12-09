@@ -15,7 +15,7 @@ adr_review: null
 Issue #19 adds Granite Docling V2 500M, a local model that returns each page's structure, beside
 PaddleOCR, which returns flat text. Paddle stays the default and unchanged (R1).
 - `--engine docling` picks it, rejecting `--columns` above 1 and an explicit `--lang` (R2, R4).
-  Its own `docling` extra never installs beside Paddle's `gpu` or `cpu` (D5).
+  It needs an NVIDIA GPU (R22); its `docling` extra never installs beside Paddle's extras (D5).
 - `--format text` (default) works with both; `markdown|json|html` with Docling only (R5).
 - Runs offline once the model is cached (R12, R21).
 - New API: `DocumentEngine`, `extract`, `export_document` and others (D1 to D3), experimental (D9).
@@ -52,6 +52,7 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
 - Changes inside `scanscribe-mcp`, `mx-knowledge` or `study-book-chapter`. Their owners adopt the
   new output from a tag.
 - A plugin framework, a web UI, an inference server, vLLM or MLX back ends, a DocLang parser (D4).
+- Running Docling on the CPU, on Windows or on macOS (D8).
 - A wall-clock limit per page, or detecting repeated lines at run time (D6).
 
 ## Terms
@@ -81,10 +82,10 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
 - **Structured format**: `markdown`, `json` or `html`. **Text format**: page-marked text.
 - **Fake Docling engine**: a test double in `tests/conftest.py` that returns scripted blocks, can
   mark pages truncated and counts model builds. CI uses it and never installs the model.
-- **Self-made set**: generated benchmark pages with known text and structure, committed with
-  their generator, as page images and as one image-only PDF with the same pages. **Local set**: about 20 real pages in the owner's `in/` folder, with ground
-  truth the owner checks by hand; only counts leave the machine. The **local chapter** is one
-  9-page English chapter from it.
+- **Self-made set**: generated benchmark pages with known text and structure, committed with their
+  generator, as page images and as one image-only PDF with the same pages. **Local set**: about 20
+  real pages in the owner's `in/` folder, with ground truth the owner checks by hand; only counts
+  leave the machine. The **local chapter** is one 9-page English chapter from it.
 - **`score.py`**: the benchmark scorer (notes.md#benchmark-kit). On text output it measures WER
   (word error rate), the inserted-word rate (output words absent from the ground truth) and lines
   repeated in a row. On JSON output it measures R16's structure scores against the ground truth.
@@ -149,8 +150,8 @@ This includes the Markdown and HTML that `docling-core` renders.
 ### R9 · Engine packages are imported only by their adapter, only when loading
 
 Each engine's packages must be imported only by its own adapter: `torch`, `torchvision`,
-`transformers` and `docling_core` by the Docling one, `paddle` and `paddleocr` by the Paddle one. The test
-session's end-of-session check enforces it.
+`transformers` and `docling_core` by the Docling one, `paddle` and `paddleocr` by the Paddle one.
+The test session's end-of-session check enforces it.
 - **Given** the test session, **when** it ends, **then** none of those modules was imported for real.
 
 ### R10 · The model is loaded once per engine
@@ -221,13 +222,19 @@ On the self-made set, Docling must reach each of these:
 - **Given** footnotes, **when** scored, **then** ≥ 95% of footnote words are present and none sit inside a body paragraph.
 - **Given** equations, **when** scored, **then** ≥ 80% come out as equation blocks.
 
-### R17 · Docling fits the owner's machine
+### R17 · Docling fits the owner's GPU
 
 On the local chapter, Docling must stay within these limits, first in phase 01 and again in
 phase 04. The warm rate counts pages after the first, with the model loaded; a cached cold load
 runs from process start to the first page, with the weights already downloaded.
 - **Given** the RTX 3060 12 GB, **when** it runs, **then** peak VRAM is ≤ 8 GB, the warm rate is ≥ 0.5 pages/s and a cached cold load takes ≤ 60 s.
-- **Given** the CPU, **when** it runs, **then** it finishes in ≤ 30 min.
+
+### R22 · Docling runs only on an NVIDIA GPU
+
+Without a usable CUDA GPU, `--engine docling` must exit 1 with one line naming the Paddle engine,
+before the model loads. `--engine docling --device cpu` must be a usage error (exit 2).
+- **Given** no CUDA device, **when** `--engine docling` runs, **then** it exits 1 with that line and the model is never built.
+- **Given** `--engine docling --device cpu`, **when** scanscribe runs, **then** it exits 2 before the engine loads.
 
 ## Decisions
 
@@ -255,10 +262,10 @@ package in the base install). Details: notes.md#d2
 `extract_source(source, engine, *, on_page) -> DocumentResult` reads an open page source page by
 page, calling `on_page` for each. `extract(path, engine, *, dpi, on_page)` opens the source
 check-first and calls it. The CLI, like the Paddle path, opens the source, then builds the engine,
-then calls `extract_source`, so a bad page fails before the model loads (R13). There is no
-Docling `transcribe`: `export_document(extract(...), "text")` is that call. `export_document(result, format) -> str` lives
-in `output.py` beside `format_pages`; its text format reuses `format_pages` on the block texts.
-Phase 02 ships the text format, phase 03 the others. Rejected: a method per format on
+then calls `extract_source`, so a bad page fails before the model loads (R13). There is no Docling
+`transcribe`: `export_document(extract(...), "text")` is that call. `export_document(result, format)
+-> str` lives in `output.py` beside `format_pages`; its text format reuses `format_pages` on the
+block texts. Phase 02 ships the text format, phase 03 the others. Rejected: a method per format on
 `DocumentResult` (four names to freeze instead of one).
 
 ### D4 · Run the model with Transformers; decode and export with `docling-core`
@@ -275,34 +282,38 @@ supports this model; the threshold that would reopen this is in notes.md#d4.
 ### D5 · `docling` is a third extra that conflicts with `cpu` and `gpu`
 
 An environment holds exactly one of Paddle-GPU, Paddle-CPU or Docling. The `[tool.uv] conflicts`
-rule lists all three extras. PyTorch and `torchvision` come from PyPI, whose Linux wheels (CUDA 13.2 as of
-phase 01) run on CUDA and on the CPU. On Windows PyPI's PyTorch is CPU-only, so Docling runs on the CPU there; the README says so.
+rule lists all three extras. PyTorch and `torchvision` come from PyPI, whose Linux wheels bundle
+CUDA (13.2 as of phase 01). PyPI's Windows wheels have no CUDA, so Docling is Linux-only (D8).
 Rejected: Docling alongside Paddle (two CUDA stacks in one environment; owner's choice,
-2026-12-08); separate `docling-gpu` and `docling-cpu` extras (one PyTorch wheel covers both).
+2026-12-08); a `docling-cpu` extra (Docling is GPU-only, D8).
 
 ### D6 · One page at a time, capped at 8,192 new tokens
 
 The engine reads pages one by one and stops generating at 8,192 new tokens per page; phase 01
-confirms the figure on the densest self-made page. A job holds only its finished `PageResult`s,
-and cancellation stays between pages (ADR-0002). The cap bounds tokens, not time: phase 01
-measures the CPU's worst case and the README states it. Rejected: batching, which uses more
+confirms the figure on the densest self-made page. A job holds only its finished `PageResult`s, and
+cancellation stays between pages (ADR-0002). The cap bounds tokens, not time: phase 01 measures the
+GPU's worst case per capped page and the README states it. Rejected: batching, which uses more
 memory; the plan adopts it only through `update`, and only if phase 01 shows ≥ 1.5× the warm rate
-within R17's VRAM limit. Also rejected: a wall-clock limit or a run-time repeat check, because
-the cap plus R20's scoring are enough for now.
+within R17's VRAM limit. Also rejected: a wall-clock limit or a run-time repeat check, because the
+cap plus R20's scoring are enough for now.
 
 ### D7 · Pin the model revision in code; download only the weights
 
 The adapter loads the model at a fixed Hugging Face commit, recorded in phase 01. On first use
 Hugging Face downloads the weights into the user's cache; nothing else is fetched (R12). Phase 01
 records whether loading needs `trust_remote_code`; if it does, the pinned revision also fixes the
-code that runs on load. Changing the revision needs a new benchmark run and a decision-log line. Rejected:
-`main` (results could change with no change to scanscribe).
+code that runs on load. Changing the revision needs a new benchmark run and a decision-log line.
+Rejected: `main` (results could change with no change to scanscribe).
 
 ### D8 · Device names stay scanscribe's
 
 `--device` keeps scanscribe's names: `gpu:N` maps to PyTorch's `cuda:N`, and the default is the
-first CUDA GPU, else the CPU. The device is reported as Paddle's is, as a `Using device: <name>`
-line on stderr. Rejected: exposing PyTorch's names (two vocabularies for one option).
+first CUDA GPU. Docling is GPU-only (owner's choice, 2026-12-08): with no usable CUDA GPU it exits
+before loading the model, and `--device cpu` is a usage error (R22). This is an exception to
+`AGENTS.md`'s "the GPU when available, otherwise the CPU", which still holds for Paddle and for the
+tests. The device is reported as Paddle's is, as a `Using device: <name>` line on stderr.
+Rejected: a CPU fallback (a runaway page could take tens of minutes; nobody needs it); exposing
+PyTorch's names (two vocabularies for one option).
 
 ### D9 · The Docling API is experimental until phase 04 passes
 
@@ -342,15 +353,16 @@ code would contradict two accepted ADRs from phase 02 on).
 
 - The model loops or invents text → D6 caps tokens, R11 and R18 flag capped pages; R15 and R20
   measure the rest in phase 04. Repeats under the cap are not caught at run time (Non-goals).
-- The VRAM or speed limits fail on the 3060 on the local chapter in phase 01 → the plan goes back to `update` before
-  phase 02. The options are: allow batching (D6), relax R17 with the owner, or stop the plan.
+- The VRAM or speed limits fail on the 3060 on the local chapter in phase 01 → the plan goes back to
+  `update` before phase 02. The options are: allow batching (D6), relax R17 with the owner, or stop
+  the plan.
 - The model misses R14 to R20 in phase 04 → it ships as experimental (D9), and the plan returns
   to `update` before close.
 - Upstream changes DocLang or the `docling-core` API → pinned model revision (D7) and a pinned
   `docling-core` range in the lock.
 - A test imports the real PyTorch stack → the session-end check covers it (R9).
-- The PyTorch download is large on CPU-only machines → the README says so; `cpu` Paddle is
-  unchanged.
+- Someone installs the `docling` extra on a machine without a CUDA GPU → R22's one line names the
+  Paddle engine, and the README says Docling needs an NVIDIA GPU on Linux.
 - The `docling` extra pulls `nvidia-*` and `triton` packages whose licenses the required `licenses`
   CI job may reject → phase 02 task 1.1 records the job's result, and the owner decides the
   allowlist (issue #1) before that PR merges.
@@ -379,7 +391,8 @@ None.
 
 - Packages / directories: `src/scanscribe/` (new `docling_engine.py`, `results.py`; changes to
   `api.py`, `engine.py`, `output.py`, `cli.py`, `__init__.py`), `tests/`, `pyproject.toml`,
-  `uv.lock`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `docs/demos/`, `docs/decision-log.md`, `docs/adrs/`.
+  `uv.lock`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `docs/demos/`, `docs/decision-log.md`,
+  `docs/adrs/`.
 - Data: none. The model lives in the user's Hugging Face cache, outside the repository.
 - Jobs / APIs: the public library API (ADR-0002); CI stays on the base install.
 
@@ -398,7 +411,7 @@ None.
 | Phase | Title | Delivers | Status | Tasks |
 | --- | --- | --- | --- | --- |
 | 01 | Prototype and benchmark kit | (evidence for D4, D6, D7, R17) | draft | 0/9 |
-| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21 | draft | 0/12 |
+| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21, R22 | draft | 0/12 |
 | 03 | Structured exports and docs | R5–R8 | draft | 0/7 |
 | 04 | Evaluation and release | R14–R17, R19, R20 | draft | 0/9 |
 
@@ -408,3 +421,6 @@ None.
   `DocLangDocDeserializer`, runs the density router per page and loads with `.to(device)`. D5 adds
   `torchvision`; PyPI's PyTorch is CUDA 13.2. R9 covers `torchvision`. Task 3.2 compares the
   converter only if a Docling release supports the model. The self-made set gains a PDF.
+- 2026-12-08 · phase 01 task 3.1 · Docling is GPU-only (owner's choice): new R22, D8 drops the CPU
+  fallback, R17 drops its CPU limit, D5 and D6 follow. An exception to `AGENTS.md`'s GPU-else-CPU
+  rule, for Docling only.

@@ -4,7 +4,7 @@ title: Docling engine, selection and text output
 status: approved
 branch: null
 base: null
-delivers: [R1, R2, R3, R4, R9, R10, R11, R12, R13, R18, R21]
+delivers: [R1, R2, R3, R4, R9, R10, R11, R12, R13, R18, R21, R22]
 design_review: { status: changes-requested, rounds: 2, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: 2026-12-08
@@ -38,20 +38,23 @@ before.
   construction and immutability; mypy; no import cycle.
 - [ ] 2.2 Add the fake Docling engine to `tests/conftest.py`, reusing `FakeEngine`'s colour
   scheme, with options for blocks, truncation and a model-build counter. Extend the session-end
-  check to `torch`, `torchvision`, `transformers` and `docling_core` (R9). Verify: the inner-session leak test in
-  `tests/test_entry_point.py` covers one of the new modules.
+  check to `torch`, `torchvision`, `transformers` and `docling_core` (R9). Verify: the inner-session
+  leak test in `tests/test_entry_point.py` covers one of the new modules.
 
 ### 3. Adapter, loader and library calls
 
-- [ ] 3.1 Add `docling_engine.py`: device resolution (D8), the pinned model load (D7), per-page
-  density routing and generation with the cap (D6, R11), DocLang decoding and `PageResult` building (D4). A page whose
-  cut-off output won't decode gets no blocks and stays `truncated` (R11). Model calls send stdout to
-  stderr, as `paddle_engine.py` does (ADR-0001). Verify: unit tests with fake `torch`,
-  `transformers` and `docling_core` modules, like `fake_paddle`, including a decoder that raises.
+- [ ] 3.1 Add `docling_engine.py`: device resolution, GPU only (D8, R22), the pinned model load
+      (D7), per-page
+  density routing and generation with the cap (D6, R11), DocLang decoding and `PageResult` building
+  (D4). A page whose cut-off output won't decode gets no blocks and stays `truncated` (R11). Model
+  calls send stdout to stderr, as `paddle_engine.py` does (ADR-0001). Verify: unit tests with fake
+  `torch`, `transformers` and `docling_core` modules, like `fake_paddle`, including a decoder that
+  raises.
 - [ ] 3.2 Add `load_document_engine` to `engine.py`, with the R3 error for a missing extra and
-  the R21 error for an uncached model offline. Make `EngineMissingError`'s docstring
-  engine-neutral; `ENGINE_MISSING_MESSAGE` stays as it is (R1). Verify: tests for the missing
-  `docling` extra, R21, `on_device` and one build per engine (R10).
+  the R21 error for an uncached model offline and the R22 error with no CUDA GPU. Make
+  `EngineMissingError`'s docstring engine-neutral; `ENGINE_MISSING_MESSAGE` stays as it is (R1).
+  Verify: tests for the missing `docling` extra, R21, R22's first scenario, `on_device` and one
+  build per engine (R10).
 - [ ] 3.3 Add `extract_source` and `extract` to `api.py` (D3); `extract` opens the source with
   `open_source` and calls `extract_source`. Verify: the R13 scenarios for page order, progress and
   `on_page` raising.
@@ -65,24 +68,25 @@ before.
   path opens the source, builds the engine with `document_engine_factory`, calls `extract_source`,
   then `export_document(result, "text")`, then prints the R18 line for each truncated page. On the
   Paddle path, the CLI adds the `--engine docling` hint when it catches `EngineMissingError` (R3).
-  Verify: tests for R2, both R3 scenarios, R4, R18, and the R13 check-first (the factory is never
-  called on a bad page) and atomic-write scenarios; all existing `tests/test_cli.py` tests pass
-  unchanged (R1).
+  Verify: tests for R2, both R3 scenarios, R4, R22's second scenario, R18, and the R13 check-first
+  (the factory is never called on a bad page) and atomic-write scenarios; all existing
+  `tests/test_cli.py` tests pass unchanged (R1).
 - [ ] 4.2 Add a test that the CLI's Docling output equals `export_document(extract(...), "text")`
   on the same fake engine (ADR-0002). Verify: the test passes.
 - [ ] 4.3 Add the new public names to `__all__` and the pinned `PUBLIC_API` list in
-  `tests/test_entry_point.py`, add the new modules to `NO_PADDLE_SCRIPT` in the same file, and update the README's
-  "Use as a library" section in the same commit (ADR-0002), marking the Docling names
-  experimental (D9). Verify: full check suite from AGENTS.md.
+  `tests/test_entry_point.py`, add the new modules to `NO_PADDLE_SCRIPT` in the same file, and
+  update the README's "Use as a library" section in the same commit (ADR-0002), marking the Docling
+  names experimental (D9). Verify: full check suite from AGENTS.md.
 - [ ] 4.4 Add decision-log lines for `--engine`, the third extra, the new public names and their
   experimental status (D9). Update `AGENTS.md`: the hard constraint becomes "exactly one of the
-  `gpu`, `cpu` or `docling` extras", and the project description names both engines. Draft
-  ADR-0004 as `proposed`, superseding ADR-0001 and amending ADR-0002 (D11). Verify:
-  links resolve; `uv run .agents/sync_agents.py --check`.
+  `gpu`, `cpu` or `docling` extras", and the project description names both engines and says Docling
+  is GPU-only (D8). Draft ADR-0004 as `proposed`, superseding ADR-0001 and amending ADR-0002 (D11).
+  Verify: links resolve; `uv run .agents/sync_agents.py --check`.
 
 ### 5. Real-model checks
 
 - [ ] 5.1 Add integration tests marked `model`, skipped unless `SCANSCRIBE_MODEL_TESTS=1`, on 2
   self-made pages: text, truncation flag, offline run (R11, R12). Re-run the Paddle self-made set
-  with each extra and diff it against that extra's phase 01 baseline (R1). Verify: GPU and CPU runs recorded in the demo
-  README with the device for each; Paddle diff empty.
+  with each extra and diff it against that extra's phase 01 baseline (R1). Verify: the model tests'
+  GPU run and each extra's Paddle diff recorded in the demo README with the device for each; Paddle
+  diff empty.

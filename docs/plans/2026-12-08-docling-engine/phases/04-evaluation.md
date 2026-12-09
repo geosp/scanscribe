@@ -5,7 +5,7 @@ status: approved
 branch: null
 base: null
 delivers: [R14, R15, R16, R17, R19, R20]
-design_review: { status: passed, rounds: 2, last: 2026-12-08 }
+design_review: { status: changes-requested, rounds: 2, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: 2026-12-08
 ---
@@ -22,9 +22,11 @@ prepared and ADR-0004 settled.
 
 ### 1. Runs
 
-- [ ] 1.1 The owner writes and checks the local set's ground truth in `in/` (notes.md#benchmark-kit).
+- [ ] 1.1 The owner writes and checks the local set's ground truth in `in/`
+      (notes.md#benchmark-kit).
   Verify: page count and languages listed in the demo README, with no book text.
-- [ ] 1.2 Run both engines, each in its own `uv sync --extra` environment, on both sets on the GPU, and Docling on the CPU, with `score.py` and
+- [ ] 1.2 Run both engines, each in its own `uv sync --extra` environment, on both sets on the GPU,
+      with `score.py` and
   `measure.py`. Verify: tables in `docs/demos/2026-12-08-docling-check/README.md`, with the
   device for each row.
 - [ ] 1.3 Check each of R14 to R17, R19 and R20 against its threshold. Verify: a pass or fail line

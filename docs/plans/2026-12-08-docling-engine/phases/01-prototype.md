@@ -24,10 +24,10 @@ findings change goes back into the plan through `update`.
 ### 1. Verify upstream
 
 - [x] 1.1 Check every fact in notes.md#upstream-facts-to-verify against the model card and the
-  installed packages, in a throwaway environment outside `uv.lock`. Record the license, the
-  revision hash (D7), the prompt and chat template, Python 3.11 and 3.12 support, whether loading needs `trust_remote_code` (D7),
-  and the `docling-core` calls that decode DocLang and render one page (D4). Verify: notes.md updated,
-  each item marked verified or changed.
+  installed packages, in a throwaway environment outside `uv.lock`. Record the license, the revision
+  hash (D7), the prompt and chat template, Python 3.11 and 3.12 support, whether loading needs
+  `trust_remote_code` (D7), and the `docling-core` calls that decode DocLang and render one page
+  (D4). Verify: notes.md updated, each item marked verified or changed.
 
 ### 2. Benchmark kit
 
@@ -51,16 +51,17 @@ findings change goes back into the plan through `update`.
 
 ### 3. Prototype runs
 
-- [ ] 3.1 Run the model through Transformers (D4) on the self-made set, on the GPU and on the CPU,
+- [ ] 3.1 Run the model through Transformers (D4) on the self-made set, on the GPU only (D8),
   and on the local chapter for the R17 measures only (counts leave the machine, no text). A
   prototype script writes text and JSON in the frozen shapes. Record the R17 measures, whether the
   real `docling-core` decodes a cap-truncated output or raises (R11), the
-  densest page's token count and the CPU time for a page that hits the cap (D6), and whether
+  densest page's token count and the GPU time for a page that hits the cap (D6), and whether
   batching 2 to 4 pages reaches 1.5× the warm rate (D6). Verify: numbers in the demo README with
   the device for each.
 - [ ] 3.2 If a Docling release supports this model, run its `DocumentConverter` VLM pipeline on the
   same set and compare (notes.md#d4); otherwise record the Docling version checked. Verify:
   comparison table, or the version and the reason, in the demo README.
 - [ ] 3.3 Confirm offline operation: a cached run with `HF_HUB_OFFLINE=1` and the network
-  disabled (R12), and the error from an empty cache (R21). Verify: commands and results recorded.
-  If any R17 limit on the local chapter or the D4 comparison fails, stop and propose `update` before phase 02.
+  disabled (R12), and the error from an empty cache (R21). Verify: commands and results recorded. If
+  any R17 limit on the local chapter or the D4 comparison fails, stop and propose `update` before
+  phase 02.
