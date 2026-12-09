@@ -1,7 +1,8 @@
-"""The CLI's `--engine docling` path (docling plan R2, R3, R4, R13, R18, R22, D1, D10)."""
+"""The CLI's `--engine docling` path and `--format` (docling plan R2-R6, R13, R18, R22, D1, D10)."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ from scanscribe.engine import (
     load_document_engine,
     load_engine,
 )
-from scanscribe.output import export_document
+from scanscribe.output import FORMATS, export_document
 
 
 def docling(argv: list[str], factory: FakeFactory, doc_factory: FakeDocumentFactory) -> int:
@@ -73,17 +74,99 @@ def test_device_is_passed_to_the_document_factory(
     assert doc_factory.calls == ["gpu:1"]
 
 
-def test_cli_text_equals_the_library_export(
-    fx: Fixtures, factory: FakeFactory, make_doc_factory: object, tmp_path: Path
+@pytest.mark.parametrize("format", FORMATS)
+def test_cli_output_equals_the_library_export(
+    fx: Fixtures, factory: FakeFactory, make_doc_factory: object, tmp_path: Path, format: str
 ) -> None:
-    """The CLI and `export_document(extract(...), "text")` agree (ADR-0002)."""
+    """The CLI and `export_document(extract(...), format)` agree in every format (ADR-0002)."""
     path = fx.pdf("book.pdf", [["red"], ["blue"], ["green"], ["yellow"], ["black"]])
-    out = tmp_path / "cli.txt"
+    out = tmp_path / "cli.out"
     cli_factory = make_doc_factory(truncate={2})  # type: ignore[operator]
     lib_factory = make_doc_factory(truncate={2})  # type: ignore[operator]
-    assert docling([str(path), "-o", str(out)], factory, cli_factory) == 0
-    library = export_document(api.extract(path, lib_factory(None)), "text")
+    assert docling([str(path), "-o", str(out), "--format", format], factory, cli_factory) == 0
+    library = export_document(api.extract(path, lib_factory(None)), format)
     assert out.read_text("utf-8") == library
+
+
+# --- --format (docling plan R5, R6) ----------------------------------------------------------
+
+
+def test_format_defaults_to_text() -> None:
+    assert build_parser().parse_args(["book.pdf"]).format == "text"
+
+
+@pytest.mark.parametrize("format", ["markdown", "json", "html"])
+def test_a_structured_format_without_docling_is_a_usage_error(
+    pages_never_read: None,
+    fx: Fixtures,
+    factory: FakeFactory,
+    doc_factory: FakeDocumentFactory,
+    capsys: pytest.CaptureFixture[str],
+    format: str,
+) -> None:
+    path = fx.red_pdf()
+    code = run([str(path), "--format", format], factory, document_engine_factory=doc_factory)
+    err = capsys.readouterr().err
+    assert code == 2
+    assert f"--format {format} needs --engine docling" in err
+    assert (factory.calls, doc_factory.calls) == ([], [])
+    assert sorted(p.name for p in path.parent.iterdir()) == [path.name]
+
+
+def test_text_format_works_with_paddle(fx: Fixtures, factory: FakeFactory, tmp_path: Path) -> None:
+    out = tmp_path / "book.txt"
+    assert run([str(fx.red_pdf()), "-o", str(out), "--format", "text"], factory) == 0
+    assert out.read_text("utf-8") == "--- Page 1 ---\nred"
+
+
+@pytest.mark.parametrize(
+    ("format", "suffix"),
+    [("text", ".txt"), ("markdown", ".md"), ("json", ".json"), ("html", ".html")],
+)
+def test_the_default_output_is_named_by_format(
+    fx: Fixtures,
+    factory: FakeFactory,
+    doc_factory: FakeDocumentFactory,
+    format: str,
+    suffix: str,
+) -> None:
+    path = fx.pdf("book.pdf", [["red"]])
+    assert docling([str(path), "--format", format], factory, doc_factory) == 0
+    assert path.with_suffix(suffix).is_file()
+
+
+def test_a_folders_default_output_is_its_sibling_by_format(
+    fx: Fixtures, factory: FakeFactory, doc_factory: FakeDocumentFactory
+) -> None:
+    folder = fx.image_folder("Vol.2", {"p1.png": ["red"]})
+    assert docling([str(folder), "--format", "json"], factory, doc_factory) == 0
+    output = folder.parent / "Vol.2.json"
+    assert json.loads(output.read_text("utf-8"))["pages"][0]["blocks"][0]["text"] == "red"
+    assert sorted(p.name for p in folder.iterdir()) == ["p1.png"]
+
+
+def test_a_structured_output_that_would_be_a_page_of_the_folder_is_a_usage_error(
+    pages_never_read: None,
+    fx: Fixtures,
+    factory: FakeFactory,
+    doc_factory: FakeDocumentFactory,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    folder = fx.image_folder("book", {"p1.png": ["red"]})
+    argv = [str(folder), "-o", str(folder / "p2.png"), "--format", "markdown"]
+    assert docling(argv, factory, doc_factory) == 2
+    assert "output would be a page of the input folder" in capsys.readouterr().err
+    assert doc_factory.calls == []
+    assert sorted(p.name for p in folder.iterdir()) == ["p1.png"]
+
+
+def test_a_structured_output_inside_the_folder_that_is_not_a_page_is_allowed(
+    fx: Fixtures, factory: FakeFactory, doc_factory: FakeDocumentFactory
+) -> None:
+    folder = fx.image_folder("book", {"p1.png": ["red"]})
+    out = folder / "book.md"
+    assert docling([str(folder), "-o", str(out), "--format", "markdown"], factory, doc_factory) == 0
+    assert out.read_text("utf-8") == "<!-- page 1 -->\n\nred\n"
 
 
 # --- R3 --------------------------------------------------------------------------------

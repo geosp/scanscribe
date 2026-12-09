@@ -98,6 +98,9 @@ def _json(result: DocumentResult) -> str:
 
 _WRITERS = {"text": _text, "markdown": _markdown, "json": _json, "html": _html}
 
+SUFFIXES = {"text": ".txt", "markdown": ".md", "json": ".json", "html": ".html"}
+"""The default output's suffix for each format (docling plan R6)."""
+
 
 def export_document(result: DocumentResult, format: str = "text") -> str:
     """Write a document engine's result in one format (docling plan D3, R7, R8).
@@ -116,16 +119,16 @@ def export_document(result: DocumentResult, format: str = "text") -> str:
     return _WRITERS[format](result)
 
 
-def default_output_path(input_path: Path) -> Path:
-    """The output used when `-o` isn't given (R6, D5).
+def default_output_path(input_path: Path, suffix: str = ".txt") -> Path:
+    """The output used when `-o` isn't given (R6, D5; docling plan R6).
 
-    A folder's output is the sibling `<folder name>.txt`, keeping any dots in the name; a file's
-    output is the file with its suffix replaced by `.txt`.
+    A folder's output is the sibling `<folder name><suffix>`, keeping any dots in the name; a
+    file's output is the file with its suffix replaced by `suffix`.
     """
     resolved = input_path.resolve()
     if resolved.is_dir():
-        return resolved.parent / (resolved.name + ".txt")
-    return input_path.with_suffix(".txt")
+        return resolved.parent / (resolved.name + suffix)
+    return input_path.with_suffix(suffix)
 
 
 _TEMP_ATTEMPTS = 100

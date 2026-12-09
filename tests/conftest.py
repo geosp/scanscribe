@@ -25,6 +25,7 @@ from numpy.typing import NDArray
 from PIL import Image
 
 import scanscribe
+from scanscribe import cli
 from scanscribe.engine import PageImage
 from scanscribe.results import Block, PageResult
 
@@ -193,6 +194,16 @@ def make_factory() -> Callable[..., FakeFactory]:
     return make
 
 
+@pytest.fixture
+def pages_never_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fails the run if it reads any page: usage errors come first (R10; docling plan R5)."""
+
+    def fail(*args: object) -> None:
+        raise AssertionError("a page was read before the usage error")
+
+    monkeypatch.setattr(cli, "open_source", fail)
+
+
 # --- Fake Docling engine (docling plan, phase 02) ------------------------------------------
 
 
@@ -201,7 +212,8 @@ class FakeDocumentEngine:
     """A `DocumentEngine` that reads colors instead of text, a batch at a time.
 
     By default each page becomes one paragraph block naming the palette color nearest to its
-    center pixel, as `FakeEngine` does. `blocks` scripts a page's blocks by page number;
+    center pixel, as `FakeEngine` does, with that name as its Markdown and as an HTML `<p>`.
+    `blocks` scripts a page's blocks by page number, without Markdown or HTML;
     `truncate` and `decode_errors` flag pages (R11, R23); `fail_on_batch` makes the Nth
     `read_pages` call (1-based) raise `error`. `batches` records the page numbers of each call.
     """
@@ -223,6 +235,7 @@ class FakeDocumentEngine:
             raise self.error
         results = []
         for number, image in pages:
+            markdown = html = None
             if number in self.truncate or number in self.decode_errors:
                 blocks: tuple[Block, ...] = ()
             elif number in self.blocks:
@@ -231,12 +244,15 @@ class FakeDocumentEngine:
                 height, width = image.shape[:2]
                 color = nearest_color(image[height // 2, width // 2])
                 blocks = (Block(kind="paragraph", text=color, order=0),)
+                markdown, html = color, f"<p>{color}</p>"
             results.append(
                 PageResult(
                     number=number,
                     blocks=blocks,
                     truncated=number in self.truncate,
                     decode_error=number in self.decode_errors,
+                    markdown=markdown,
+                    html=html,
                 )
             )
         return results

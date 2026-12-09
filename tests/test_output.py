@@ -68,6 +68,15 @@ def test_trailing_slash_is_ignored(tmp_path: Path) -> None:
     assert default_output_path(Path(f"{folder}/")) == (tmp_path / "scans" / "Vol.2.txt").resolve()
 
 
+def test_the_default_suffix_follows_the_format(tmp_path: Path) -> None:
+    pdf = tmp_path / "book.v2.pdf"
+    pdf.write_bytes(b"%PDF")
+    folder = tmp_path / "Vol.2"
+    folder.mkdir()
+    assert default_output_path(pdf, ".json") == tmp_path / "book.v2.json"
+    assert default_output_path(folder, ".md") == (tmp_path / "Vol.2.md").resolve()
+
+
 # --- Atomic write (D6, R12, R20) -----------------------------------------------------------
 
 

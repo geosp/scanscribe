@@ -36,7 +36,7 @@ downstream tools.
   paragraphs-only DocLang page through the adapter's `decode` with the real `docling-core` and
   checks its Markdown and HTML gain no heading, table or box (R8), run once in a `docling`
   environment.
-- [ ] 1.3 Add `--format`, the R5 check and suffix-by-format output names (R6). The existing output
+- [x] 1.3 Add `--format`, the R5 check and suffix-by-format output names (R6). The existing output
   path checks apply unchanged. Extend the CLI-vs-library test (phase 02, 4.2) to every format.
   Verify: tests for R5, R6 and an output that would land inside a folder input.
 - [ ] 1.4 Confirm `score.py` reads the exporter's JSON unchanged. Verify: it scores one fake

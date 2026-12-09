@@ -23,16 +23,6 @@ def no_temp_file_left(tmp_path: Path) -> Iterator[None]:
     assert [p for p in tmp_path.rglob("*.tmp") if p.is_file()] == []
 
 
-@pytest.fixture
-def pages_never_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fails the run if it reads any page: usage errors come first (R10)."""
-
-    def fail(*args: object) -> None:
-        raise AssertionError("a page was read before the usage error")
-
-    monkeypatch.setattr(cli, "open_source", fail)
-
-
 def test_defaults() -> None:
     args = build_parser().parse_args(["book.pdf"])
     assert (args.lang, args.dpi, args.columns, args.device, args.output) == (
@@ -573,7 +563,7 @@ def test_ctrl_c_during_the_path_check_exits_130(
 ) -> None:
     folder = fx.image_folder("book", {"p1.png": ["red"]})
 
-    def interrupt(input_path: Path, output: Path | None) -> Path:
+    def interrupt(input_path: Path, output: Path | None, format: str) -> Path:
         raise KeyboardInterrupt
 
     monkeypatch.setattr(cli, "resolve_output", interrupt)
