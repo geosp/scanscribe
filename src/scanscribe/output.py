@@ -112,7 +112,7 @@ def export_document(result: DocumentResult, format: str = "text") -> str:
     - `json`: schema version 1; every block carries its page number and reading order.
 
     A page with no blocks, or no rendered Markdown or HTML (truncated, undecodable, or from an
-    engine that renders none), keeps its page marker, empty: nothing is invented. Experimental (D9).
+    engine that renders none), keeps its page marker, empty: nothing is invented.
     """
     if format not in FORMATS:
         raise UsageError(f"unknown format {format!r}; choose from: {', '.join(FORMATS)}")

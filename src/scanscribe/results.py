@@ -2,7 +2,6 @@
 
 They live in the base install and import nothing from any engine, so callers never depend on
 Docling's own types. Fields an engine can't fill stay `None`; nothing here invents structure (R8).
-These names are experimental until the README calls Docling supported (D9).
 """
 
 from __future__ import annotations

@@ -31,7 +31,7 @@ plan Decision log).
 
 ### 2. Outcome and release
 
-- [ ] 2.1 If all pass, mark Docling as supported in the README and bring its names under semver
+- [x] 2.1 If all pass, mark Docling as supported in the README and bring its names under semver
   (D9), with a decision-log line; the README says the results come from self-made pages. If any
   fail, keep it experimental, record the findings, and propose an `update`. Verify: README states
   the status and links the results.

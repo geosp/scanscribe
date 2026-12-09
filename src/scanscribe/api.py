@@ -78,7 +78,7 @@ def extract_source(
     page joins; each run then goes to `engine.read_pages`, which must return one result per page,
     in order. An exception from either stops the run and reaches the caller, and no later batch
     is read; closing the source is the caller's (`extract` and the CLI use `with`). Pages are
-    never cut into columns, so the source must be opened with `columns=1`. Experimental (D9).
+    never cut into columns, so the source must be opened with `columns=1`.
     """
     if source.columns != 1:
         raise UsageError(f"a document engine reads whole pages; got columns {source.columns}")
@@ -110,7 +110,7 @@ def extract(
 
     The source is opened check-first, as `transcribe` opens it: `UsageError` for bad arguments
     or a missing input and `InputError` for a page that can't be read, both before any page is
-    read by the engine. The source is closed however the run ends. Experimental (D9).
+    read by the engine. The source is closed however the run ends.
     """
     with open_source(path, dpi, 1) as source:
         return extract_source(source, engine, on_page=on_page)

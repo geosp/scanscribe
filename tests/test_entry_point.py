@@ -78,22 +78,9 @@ def test_all_is_exactly_the_public_api() -> None:
     assert len(set(scanscribe.__all__)) == len(scanscribe.__all__)
 
 
-def test_experimental_names_are_public_docling_names() -> None:
-    """The Docling names stay outside semver until Docling is supported (docling plan D9)."""
-    assert set(scanscribe.__all__) >= scanscribe.EXPERIMENTAL
-    assert {
-        "BBox",
-        "Block",
-        "BlockKind",
-        "DocumentEngine",
-        "DocumentEngineFactory",
-        "DocumentResult",
-        "PageResult",
-        "export_document",
-        "extract",
-        "extract_source",
-        "load_document_engine",
-    } == scanscribe.EXPERIMENTAL
+def test_no_public_name_is_experimental() -> None:
+    """Docling is supported, so every name in `__all__` is under semver (docling plan D9)."""
+    assert frozenset() == scanscribe.EXPERIMENTAL
 
 
 def test_main_exits_with_runs_code(monkeypatch: pytest.MonkeyPatch) -> None:

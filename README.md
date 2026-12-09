@@ -3,7 +3,7 @@
 OCR scanned PDFs and folders of page images (for example, phone or Kindle screenshots of a book) into page-marked plain text. It has two engines:
 
 - **Paddle** (the default), using [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR). It runs on an NVIDIA GPU when one is available and falls back to the CPU otherwise.
-- **Granite Docling** (`--engine docling`, experimental), using IBM's [Granite Docling](https://huggingface.co/ibm-granite/granite-docling-v2-500m) model. It reads whole pages into structure (headings, paragraphs, tables, footnotes, equations) and can also write Markdown, JSON or HTML. It needs an NVIDIA GPU on Linux.
+- **Granite Docling** (`--engine docling`), using IBM's [Granite Docling](https://huggingface.co/ibm-granite/granite-docling-v2-500m) model. It reads whole pages into structure (headings, paragraphs, tables, footnotes, equations) and can also write Markdown, JSON or HTML. It needs an NVIDIA GPU on Linux.
 
 ## Install
 
@@ -27,7 +27,11 @@ The three extras conflict on purpose, so an environment holds exactly one of the
 | Columns | `--columns N` cuts pages into strips | reads whole pages in reading order; `--columns` above 1 is refused |
 | Formats | `text` | `text`, `markdown`, `json`, `html` |
 | Structure | none: lines of text | headings, paragraphs, list items, tables, equations, captions, footnotes, page headers and footers |
-| Status | supported | experimental |
+| Status | supported | supported from 0.3.0 ([evaluation](#docling-evaluation)) |
+
+### Docling evaluation
+
+Granite Docling was scored on 12 self-made test pages whose text and structure are known: English and Spanish, one and two columns, tables, footnotes, equations and phone screenshots. It met every threshold set before the run: a word error rate of 0.39% (Paddle: 30%, because it reads across two columns), 0.39% invented words, no repeated text, every structure measure at 100%, and, on an RTX 3060 12 GB, 4.3 GB of VRAM at about 0.77 pages/s after a load of under 10 s. These results come from self-made pages only; no real book was scored. Real scanned pages have so far only been read by eye, on a 7-page sample. Full results: [docs/demos/2026-12-08-docling-check](docs/demos/2026-12-08-docling-check/README.md#phase-04-evaluation-and-release).
 
 ## Usage
 
@@ -109,7 +113,7 @@ Tips:
 | --- | --- | --- |
 | `input` | | A PDF, or a folder of page images (`.png .jpg .jpeg .tif .tiff .bmp .webp`, hidden files skipped, sorted in natural order: `page2` before `page10`) |
 | `-o`, `--output` | next to the input | Output file. A PDF `book.pdf` writes `book.txt`; a folder `Vol.2/` writes `Vol.2.txt` beside it. The suffix follows `--format` |
-| `--engine` | `paddle` | `paddle`, or `docling` (experimental; needs the `docling` extra and an NVIDIA GPU) |
+| `--engine` | `paddle` | `paddle`, or `docling` (needs the `docling` extra and an NVIDIA GPU) |
 | `--format` | `text` | `text`; or `markdown`, `json` or `html`, which need `--engine docling` |
 | `--lang` | `en` | PaddleOCR language code. Paddle only |
 | `--dpi` | `200` | Resolution for rendering PDF pages |
@@ -187,7 +191,7 @@ Docling's text output puts each block on its own line (a whole paragraph is one 
 | `blocks[].rows` | array of arrays of strings, or null | A table's cells, row by row; null for other kinds |
 | `blocks[].bbox` | array of 4 numbers, or null | The block's box as `[left, top, right, bottom]`, fractions of the page's width and height from its top left corner, rounded to 4 places; null when the model gives none |
 
-Fields are never invented: a level, cell or box appears only when the model produced it. Text is written as UTF-8, not escaped. The example is the second block of a self-made test page. Like the Docling engine, the JSON format is experimental until Docling is marked supported.
+Fields are never invented: a level, cell or box appears only when the model produced it. Text is written as UTF-8, not escaped. The example is the second block of a self-made test page. From 0.3.0 the JSON format (`schema_version: 1`) follows semantic versioning, like the library API.
 
 Every page is checked before OCR starts, and the output file is replaced only after every page has been read, so a failed run leaves an existing output untouched.
 
@@ -252,7 +256,7 @@ The public API is exactly the names in `scanscribe.__all__`:
 
 It follows [semantic versioning](https://semver.org) from `v0.1.0`; everything else is internal. The package ships `py.typed`.
 
-### Granite Docling (experimental)
+### Granite Docling
 
 With the `docling` extra (`uv sync --extra docling`, NVIDIA GPU on Linux), a second engine reads whole pages into structured results:
 
@@ -270,7 +274,7 @@ for page in result.pages:
 
 `extract` returns a `DocumentResult` whose `PageResult`s hold `Block`s (kind, text, reading order, and heading level, table cells and box when the model gives them). Pages are read in batches of 4, so an exception from `on_page` stops the run after at most the batch being read. For more control, open the input with `open_source(path, dpi, 1)` and call `extract_source(source, engine, on_page=...)`.
 
-These names are **experimental** and may change in a minor version until Docling is marked supported: `load_document_engine`, `extract`, `extract_source`, `export_document`, `DocumentEngine`, `DocumentEngineFactory`, `DocumentResult`, `PageResult`, `Block`, `BlockKind` and `BBox` (also listed in `scanscribe.EXPERIMENTAL`).
+These names follow semantic versioning from 0.3.0, like the rest of `__all__`: `load_document_engine`, `extract`, `extract_source`, `export_document`, `DocumentEngine`, `DocumentEngineFactory`, `DocumentResult`, `PageResult`, `Block`, `BlockKind` and `BBox`. `scanscribe.EXPERIMENTAL`, the set of public names outside semver, is empty.
 
 Limits:
 
