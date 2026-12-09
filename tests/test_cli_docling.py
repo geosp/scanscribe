@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import FakeDocumentFactory, FakeFactory, Fixtures
+from conftest import FakeDocling, FakeDocumentFactory, FakeFactory, Fixtures
 
 from scanscribe import api
 from scanscribe.cli import build_parser, run
@@ -13,6 +13,8 @@ from scanscribe.engine import (
     DOCLING_MISSING_MESSAGE,
     ENGINE_MISSING_MESSAGE,
     EngineMissingError,
+    load_document_engine,
+    load_engine,
 )
 from scanscribe.output import export_document
 
@@ -107,13 +109,11 @@ def test_missing_docling_extra_names_its_install_command(
 
 
 def test_missing_paddle_names_both_builds_and_the_docling_engine(
-    fx: Fixtures, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    fx: Fixtures, tmp_path: Path, capsys: pytest.CaptureFixture[str], no_paddle: None
 ) -> None:
-    def missing(_lang: str, _device: str | None) -> object:
-        raise EngineMissingError(ENGINE_MISSING_MESSAGE)
-
+    """Only the docling extra installed: the real Paddle loader's line gains the hint (R3)."""
     out = tmp_path / "book.txt"
-    assert run([str(fx.red_pdf()), "-o", str(out)], missing) == 1  # type: ignore[arg-type]
+    assert run([str(fx.red_pdf()), "-o", str(out)], load_engine) == 1
     (line,) = capsys.readouterr().err.strip().splitlines()
     for needed in ("uv sync --extra gpu", "uv sync --extra cpu", "--engine docling"):
         assert needed in line
@@ -134,6 +134,9 @@ def test_the_library_message_is_unchanged() -> None:
         (["--lang", "es"], "detects the language itself"),
         (["--lang", "en"], "detects the language itself"),
         (["--device", "cpu"], "only on an NVIDIA GPU"),
+        (["--device", "gpux"], "only on an NVIDIA GPU"),
+        (["--device", "GPU:0"], "only on an NVIDIA GPU"),
+        (["--device", "gpu:"], "only on an NVIDIA GPU"),
     ],
 )
 def test_options_docling_cant_honor_are_usage_errors_before_it_loads(
@@ -147,6 +150,59 @@ def test_options_docling_cant_honor_are_usage_errors_before_it_loads(
     assert docling([str(fx.red_pdf()), *extra], factory, doc_factory) == 2
     assert needle in capsys.readouterr().err
     assert doc_factory.calls == []
+
+
+@pytest.mark.parametrize("device", ["gpu", "gpu:0", "gpu:12"])
+def test_gpu_device_names_reach_the_document_factory(
+    fx: Fixtures, factory: FakeFactory, doc_factory: FakeDocumentFactory, device: str
+) -> None:
+    assert docling([str(fx.red_pdf()), "--device", device], factory, doc_factory) == 0
+    assert doc_factory.calls == [device]
+
+
+def test_no_gpu_exits_1_with_one_line_naming_paddle_and_no_output(
+    fx: Fixtures,
+    factory: FakeFactory,
+    fake_docling: FakeDocling,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """R22 through the CLI, with the real loader over fake modules."""
+    fake_docling.cuda = False
+    out = tmp_path / "book.txt"
+    code = run(
+        [str(fx.red_pdf()), "-o", str(out), "--engine", "docling"],
+        factory,
+        document_engine_factory=load_document_engine,
+    )
+    (line,) = capsys.readouterr().err.strip().splitlines()
+    assert code == 1
+    assert line.startswith("scanscribe: error:") and "Paddle" in line
+    assert fake_docling.loads == []
+    assert not out.exists()
+
+
+def test_a_model_missing_offline_exits_1_with_its_line_and_no_output(
+    fx: Fixtures,
+    factory: FakeFactory,
+    fake_docling: FakeDocling,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """R21 through the CLI: the device line, then the one error line."""
+    fake_docling.missing_model = True
+    out = tmp_path / "book.txt"
+    code = run(
+        [str(fx.red_pdf()), "-o", str(out), "--engine", "docling"],
+        factory,
+        document_engine_factory=load_document_engine,
+    )
+    lines = capsys.readouterr().err.strip().splitlines()
+    assert code == 1
+    assert lines[:-1] == ["Using device: gpu:0"]
+    assert lines[-1].startswith("scanscribe: error:")
+    assert "run once with network access" in lines[-1]
+    assert not out.exists()
 
 
 def test_paddle_still_takes_columns_lang_and_cpu(
@@ -179,6 +235,44 @@ def test_truncated_and_undecodable_pages_are_named_on_stderr(
     assert out.read_text("utf-8").count("--- Page ") == 3
 
 
+def test_a_page_with_both_flags_gets_both_lines(
+    fx: Fixtures,
+    factory: FakeFactory,
+    make_doc_factory: object,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    doc_factory = make_doc_factory(truncate={1}, decode_errors={1})  # type: ignore[operator]
+    assert docling([str(fx.red_pdf())], factory, doc_factory) == 0
+    err = capsys.readouterr().err
+    assert "Page 1 was cut off at the token cap" in err
+    assert "Page 1 could not be decoded" in err
+
+
+def test_flags_and_the_run_carry_across_batches(
+    fx: Fixtures,
+    factory: FakeFactory,
+    make_doc_factory: object,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    doc_factory = make_doc_factory(  # type: ignore[operator]
+        batch_size=2, truncate={1, 4}, decode_errors={3}
+    )
+    out = tmp_path / "book.txt"
+    path = fx.pdf("book.pdf", [["red"], ["blue"], ["green"], ["yellow"], ["black"]])
+    assert docling([str(path), "-o", str(out)], factory, doc_factory) == 0
+    assert doc_factory.engine.batches == [[1, 2], [3, 4], [5]]
+    flags = [line for line in capsys.readouterr().err.splitlines() if line.startswith("Page ")]
+    assert flags == [
+        "Page 1 was cut off at the token cap; its text may be incomplete.",
+        "Page 3 could not be decoded; it has no text.",
+        "Page 4 was cut off at the token cap; its text may be incomplete.",
+    ]
+    text = out.read_text("utf-8")
+    assert text.count("--- Page ") == 5
+    assert text.endswith("--- Page 5 ---\nblack")
+
+
 # --- R13 -------------------------------------------------------------------------------
 
 
@@ -191,13 +285,23 @@ def test_a_bad_page_fails_before_the_document_factory_is_called(
     assert doc_factory.calls == []
 
 
+@pytest.mark.parametrize(
+    ("batch_size", "fail_on_batch"), [(1, 2), (4, 1)], ids=["batch of 1", "shipped batch of 4"]
+)
 def test_a_failure_on_page_2_leaves_an_existing_output_unchanged(
-    fx: Fixtures, factory: FakeFactory, make_doc_factory: object, tmp_path: Path
+    fx: Fixtures,
+    factory: FakeFactory,
+    make_doc_factory: object,
+    tmp_path: Path,
+    batch_size: int,
+    fail_on_batch: int,
 ) -> None:
     out = tmp_path / "book.txt"
     out.write_text("previous run", "utf-8")
-    doc_factory = make_doc_factory(batch_size=1, fail_on_batch=2)  # type: ignore[operator]
-    path = fx.pdf("book.pdf", [["red"], ["blue"], ["green"]])
+    doc_factory = make_doc_factory(  # type: ignore[operator]
+        batch_size=batch_size, fail_on_batch=fail_on_batch
+    )
+    path = fx.pdf("book.pdf", [["red"], ["blue"], ["green"], ["yellow"], ["black"], ["white"]])
     assert docling([str(path), "-o", str(out)], factory, doc_factory) == 1
     assert out.read_text("utf-8") == "previous run"
     assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []

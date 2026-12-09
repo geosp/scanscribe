@@ -3,13 +3,15 @@ R10, R13)."""
 
 from __future__ import annotations
 
-import pytest
-from conftest import FakeDocumentEngine, Fixtures
+from collections.abc import Sequence
 
-from scanscribe import pages
+import pytest
+from conftest import FakeDocling, FakeDocumentEngine, Fixtures
+
 from scanscribe.api import extract, extract_source
-from scanscribe.engine import InputError, UsageError
+from scanscribe.engine import InputError, PageImage, UsageError
 from scanscribe.pages import open_source
+from scanscribe.results import PageResult
 
 COLORS = ["red", "blue", "green", "yellow", "black", "white"]
 
@@ -46,16 +48,8 @@ def test_progress_reaches_each_page_before_its_batch_is_read(fx: Fixtures) -> No
 
 
 def test_on_page_raising_stops_before_its_batch_and_closes_the_source(
-    fx: Fixtures, monkeypatch: pytest.MonkeyPatch
+    fx: Fixtures, closed_sources: list[bool]
 ) -> None:
-    closed: list[bool] = []
-    original_close = pages.PdfSource.close
-
-    def close(self: pages.PdfSource) -> None:
-        closed.append(True)
-        original_close(self)
-
-    monkeypatch.setattr(pages.PdfSource, "close", close)
     path = fx.pdf("three.pdf", [["red"], ["blue"], ["green"]])
     engine = FakeDocumentEngine(batch_size=4)
 
@@ -66,26 +60,18 @@ def test_on_page_raising_stops_before_its_batch_and_closes_the_source(
     with pytest.raises(KeyboardInterrupt):
         extract(path, engine, on_page=stop)
     assert engine.batches == []
-    assert closed
+    assert closed_sources
 
 
 def test_the_engine_raising_on_a_later_batch_propagates_and_closes_the_source(
-    fx: Fixtures, monkeypatch: pytest.MonkeyPatch
+    fx: Fixtures, closed_sources: list[bool]
 ) -> None:
-    closed: list[bool] = []
-    original_close = pages.PdfSource.close
-
-    def close(self: pages.PdfSource) -> None:
-        closed.append(True)
-        original_close(self)
-
-    monkeypatch.setattr(pages.PdfSource, "close", close)
     path = fx.pdf("six.pdf", [[c] for c in COLORS])
     engine = FakeDocumentEngine(batch_size=4, fail_on_batch=2)
     with pytest.raises(RuntimeError, match="engine failed"):
         extract(path, engine)
     assert engine.batches == [[1, 2, 3, 4], [5, 6]]
-    assert closed
+    assert closed_sources
 
 
 def test_one_engine_serves_two_extract_calls(fx: Fixtures) -> None:
@@ -127,3 +113,43 @@ def test_flags_pass_through_untouched(fx: Fixtures) -> None:
         (True, False),
         (False, True),
     ]
+
+
+def test_one_loaded_engine_builds_its_model_once_over_two_extract_calls(
+    fx: Fixtures, fake_docling: FakeDocling
+) -> None:
+    """R10: the real adapter, over fake modules, loads the model once for two documents."""
+    from scanscribe.engine import load_document_engine
+
+    engine = load_document_engine(None, on_device=lambda _device: None)
+    first = extract(fx.pdf("a.pdf", [["red"]]), engine)
+    second = extract(fx.pdf("b.pdf", [["blue"], ["green"]]), engine)
+    assert (len(first.pages), len(second.pages)) == (1, 2)
+    assert [kind for kind, _ in fake_docling.loads] == ["processor", "model"]
+
+
+class _Misreading(FakeDocumentEngine):
+    """Returns the wrong page results: `drop` leaves the last out, else the numbers are shifted."""
+
+    drop: bool = True
+
+    def read_pages(self, pages: Sequence[tuple[int, PageImage]]) -> list[PageResult]:
+        results = super().read_pages(pages)
+        if self.drop:
+            return results[:-1]
+        return [PageResult(number=r.number + 1, blocks=r.blocks) for r in results]
+
+
+@pytest.mark.parametrize("drop", [True, False], ids=["a page missing", "numbers shifted"])
+def test_an_engine_returning_the_wrong_pages_is_an_error(fx: Fixtures, drop: bool) -> None:
+    engine = _Misreading()
+    engine.drop = drop
+    with pytest.raises(RuntimeError, match="returned pages"):
+        extract(fx.pdf("two.pdf", [["red"], ["blue"]]), engine)
+
+
+def test_a_batch_size_below_one_is_refused_before_reading(fx: Fixtures) -> None:
+    engine = FakeDocumentEngine(batch_size=0)
+    with pytest.raises(ValueError, match="batch_size"):
+        extract(fx.pdf("two.pdf", [["red"], ["blue"]]), engine)
+    assert engine.batches == []

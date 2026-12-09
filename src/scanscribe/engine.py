@@ -9,7 +9,7 @@ from __future__ import annotations
 import importlib
 import sys
 from collections.abc import Callable, Sequence
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import NDArray
@@ -83,6 +83,21 @@ def _print_device(device: str) -> None:
     print(f"Using device: {device}", file=sys.stderr, flush=True)
 
 
+def _import_adapter(module: str, packages: frozenset[str], missing: str) -> Any:
+    """Import an engine adapter; a missing engine package is `EngineMissingError(missing)` (R14,
+    docling plan R3). A missing submodule of an installed package is a broken or wrong-version
+    install, not a missing engine, so its own error goes through.
+    """
+    try:
+        # import_module, not `from scanscribe import ...`: a stale package attribute would hide
+        # a cleared module.
+        return importlib.import_module(module)
+    except ModuleNotFoundError as exc:
+        if exc.name in packages:
+            raise EngineMissingError(missing) from exc
+        raise
+
+
 def load_engine(
     lang: str, device: str | None, *, on_device: Callable[[str], None] | None = None
 ) -> OcrEngine:
@@ -92,14 +107,7 @@ def load_engine(
     reported before the engine is built, so it shows during a first-run model download.
     Paddle is imported here and only here, so the CLI and the tests never import it otherwise.
     """
-    try:
-        # import_module, not `from scanscribe import ...`: a stale package attribute would hide
-        # a cleared module.
-        adapter = importlib.import_module("scanscribe.paddle_engine")
-    except ModuleNotFoundError as exc:
-        if exc.name in _ENGINE_MODULES:
-            raise EngineMissingError(ENGINE_MISSING_MESSAGE) from exc
-        raise
+    adapter = _import_adapter("scanscribe.paddle_engine", _ENGINE_MODULES, ENGINE_MISSING_MESSAGE)
     resolved: str = adapter.resolve_device(device)
     (on_device or _print_device)(resolved)
     engine: OcrEngine = adapter.PaddleOcrEngine(lang, resolved)
@@ -117,12 +125,9 @@ def load_document_engine(
     CUDA GPU, before the model loads (R22), or for a model neither cached nor downloadable (R21).
     Experimental until the README calls Docling supported (D9).
     """
-    try:
-        adapter = importlib.import_module("scanscribe.docling_engine")
-    except ModuleNotFoundError as exc:
-        if (exc.name or "").split(".")[0] in _DOCLING_MODULES:
-            raise EngineMissingError(DOCLING_MISSING_MESSAGE) from exc
-        raise
+    adapter = _import_adapter(
+        "scanscribe.docling_engine", _DOCLING_MODULES, DOCLING_MISSING_MESSAGE
+    )
     resolved: str = adapter.resolve_device(device)
     (on_device or _print_device)(resolved)
     engine: DocumentEngine = adapter.DoclingEngine(resolved)

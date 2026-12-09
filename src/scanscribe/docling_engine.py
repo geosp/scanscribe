@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import torch
+import torchvision  # noqa: F401  # Transformers imports it lazily; a missing one gets the R3 hint here.
 from docling_core.transforms.deserializer.doclang import DocLangDocDeserializer
 from docling_core.types.doc import ContentLayer
 from docling_core.types.doc.base import CoordOrigin
@@ -60,11 +61,12 @@ _KINDS: dict[str, BlockKind] = {
     "picture": "picture",
 }
 
-_GPU_NAME = re.compile(r"gpu:(\d+)")
+_GPU_NAME = re.compile(r"gpu(?::(\d+))?")
 
 
 def resolve_device(requested: str | None) -> str:
-    """`--device` when given, else `gpu:0`; any name but a visible `gpu:N` fails (D8, R22).
+    """`--device` when given, else `gpu:0`; `gpu` is `gpu:0`; any other name but a visible `gpu:N`
+    fails (D8, R22).
 
     Raises `InputError` with `NO_GPU_MESSAGE` when no CUDA GPU is usable, and for a device name
     that isn't a GPU this machine has. The CLI rejects `--device cpu` before this runs.
@@ -75,7 +77,8 @@ def resolve_device(requested: str | None) -> str:
     match = _GPU_NAME.fullmatch(name)
     if match is None:
         raise InputError(f"Granite Docling runs only on an NVIDIA GPU; got device {name!r}")
-    if int(match.group(1)) >= torch.cuda.device_count():
+    name = f"gpu:{match.group(1) or 0}"
+    if int(name[4:]) >= torch.cuda.device_count():
         raise InputError(f"no such GPU: {name}")
     return name
 
@@ -108,7 +111,8 @@ def blocks_from(doc: Any) -> tuple[Block, ...]:
     unnamed item without text is dropped. Levels, cells and boxes come only from the model (R8).
     """
     blocks: list[Block] = []
-    for item, _depth in doc.iterate_items(included_content_layers=set(ContentLayer)):
+    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
+    for item, _depth in doc.iterate_items(included_content_layers=layers):
         label = str(getattr(item, "label", "")).split(".")[-1].lower()
         text = str(getattr(item, "text", "") or "")
         kind = _KINDS.get(label, "paragraph" if text else None)
@@ -143,6 +147,16 @@ def decode(doclang: str) -> tuple[Block, ...] | None:
         return None
 
 
+def _model_missing(exc: OSError) -> bool:
+    """Whether a load error means the model is neither cached nor downloadable (R21).
+
+    Transformers reports that as an `OSError` with no `errno`, wrapping huggingface_hub's own
+    errno-less error. A real file-system error (a full disk, an unwritable cache) carries an
+    `errno`, on the error or on its cause, and is not called a missing model.
+    """
+    return exc.errno is None and getattr(exc.__cause__, "errno", None) is None
+
+
 class DoclingEngine:
     """A `DocumentEngine` running Granite Docling V2 500M at the pinned revision."""
 
@@ -160,6 +174,8 @@ class DoclingEngine:
                     MODEL, revision=REVISION, dtype=torch.bfloat16
                 )
             except OSError as exc:
+                if not _model_missing(exc):
+                    raise
                 raise InputError(MODEL_MISSING_MESSAGE) from exc
             # Batches are padded on the left, so every row's new tokens start together.
             self._processor.tokenizer.padding_side = "left"
@@ -203,16 +219,24 @@ class DoclingEngine:
         start = inputs["input_ids"].shape[1]
         with torch.inference_mode():
             out = self._model.generate(**inputs, max_new_tokens=TOKEN_CAP, do_sample=False)
-        eos = self._processor.tokenizer.eos_token_id
-        pad = self._processor.tokenizer.pad_token_id
+        stops = self._stop_tokens()
         results: list[tuple[str, int]] = []
         for row in out[:, start:]:
-            tokens = [token for token in row.tolist() if token != pad]
-            if tokens and tokens[-1] == eos:
-                tokens = tokens[:-1]
+            # A row that stopped early is filled up to the batch's width after its stop token,
+            # with whatever the generation config pads with: keep only what comes before it.
+            tokens = row.tolist()
+            end = next((i for i, token in enumerate(tokens) if token in stops), len(tokens))
+            tokens = tokens[:end]
             text = str(self._processor.decode(tokens, skip_special_tokens=False))
             results.append((text, len(tokens)))
         return results
+
+    def _stop_tokens(self) -> set[int]:
+        """Every token generation stops on: the tokenizer's end of text and the model's."""
+        configured = self._model.generation_config.eos_token_id
+        stops = set(configured) if isinstance(configured, list) else {configured}
+        stops.add(self._processor.tokenizer.eos_token_id)
+        return {token for token in stops if token is not None}
 
     def read_pages(self, pages: Sequence[tuple[int, PageImage]]) -> list[PageResult]:
         """Read up to `batch_size` pages: route each, generate each route as one batch (D6).

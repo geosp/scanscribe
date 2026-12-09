@@ -107,12 +107,29 @@ CONFTEST = Path(__file__).with_name("conftest.py")
 
 
 @pytest.mark.parametrize(
-    ("module", "leak", "expected"),
-    [("paddle", True, 1), ("torch", True, 1), ("docling_core", True, 1), ("paddle", False, 0)],
+    ("module", "leak", "model_tests", "expected"),
+    [
+        ("paddle", True, False, 1),
+        ("torch", True, False, 1),
+        ("docling_core", True, False, 1),
+        ("paddle", False, False, 0),
+        ("paddle", True, True, 1),
+        ("paddleocr", True, True, 1),
+    ],
 )
 def test_session_check_fails_a_run_that_imported_an_engine_package(
-    pytester: pytest.Pytester, module: str, leak: bool, expected: int
+    pytester: pytest.Pytester,
+    monkeypatch: pytest.MonkeyPatch,
+    module: str,
+    leak: bool,
+    model_tests: bool,
+    expected: int,
 ) -> None:
+    """With the model tests on, only the Docling stack is exempt; Paddle is still checked."""
+    if model_tests:
+        monkeypatch.setenv("SCANSCRIBE_MODEL_TESTS", "1")
+    else:
+        monkeypatch.delenv("SCANSCRIBE_MODEL_TESTS", raising=False)
     pytester.makeconftest(CONFTEST.read_text(encoding="utf-8"))
     body = f'sys.modules["{module}"] = types.ModuleType("{module}")' if leak else "pass"
     pytester.makepyfile(

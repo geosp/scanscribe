@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -100,6 +101,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+_GPU_DEVICE = re.compile(r"gpu(:\d+)?")
+"""Device names the Docling engine takes: `gpu` or `gpu:N` (docling plan D8)."""
+
+
 def check_engine_options(args: argparse.Namespace) -> None:
     """Reject options the Docling engine can't honor, before it loads (docling plan R4, R22)."""
     if args.engine != "docling":
@@ -108,7 +113,7 @@ def check_engine_options(args: argparse.Namespace) -> None:
         raise UsageError("--engine docling reads whole pages in reading order; drop --columns")
     if args.lang is not DEFAULT_LANG:
         raise UsageError("--engine docling detects the language itself; drop --lang")
-    if args.device is not None and not args.device.startswith("gpu"):
+    if args.device is not None and not _GPU_DEVICE.fullmatch(args.device):
         raise UsageError(f"--engine docling runs only on an NVIDIA GPU; got --device {args.device}")
 
 
@@ -170,7 +175,7 @@ def _report_flags(result: DocumentResult) -> None:
             _progress(
                 f"Page {page.number} was cut off at the token cap; its text may be incomplete."
             )
-        elif page.decode_error:
+        if page.decode_error:
             _progress(f"Page {page.number} could not be decoded; it has no text.")
 
 

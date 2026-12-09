@@ -59,18 +59,31 @@ def transcribe(
         return format_pages(ocr_source(source, engine, on_page))
 
 
+def _read_batch(engine: DocumentEngine, batch: list[tuple[int, PageImage]]) -> list[PageResult]:
+    """One `read_pages` call, checked: one result per page, in the order given (D1)."""
+    results = engine.read_pages(batch)
+    asked = [number for number, _image in batch]
+    got = [result.number for result in results]
+    if got != asked:
+        raise RuntimeError(f"document engine {engine.name!r} returned pages {got} for {asked}")
+    return results
+
+
 def extract_source(
     source: PageSource, engine: DocumentEngine, *, on_page: ProgressCallback | None = None
 ) -> DocumentResult:
     """Read every page of an opened source with a document engine, in batches (docling plan D3).
 
     Consecutive pages are gathered into runs of `engine.batch_size`, calling `on_page` as each
-    page joins; each run then goes to `engine.read_pages`. An exception from either stops the
-    run and reaches the caller, and no later batch is read. Pages are never cut into columns, so
-    the source must be opened with `columns=1`. Experimental (D9).
+    page joins; each run then goes to `engine.read_pages`, which must return one result per page,
+    in order. An exception from either stops the run and reaches the caller, and no later batch
+    is read; closing the source is the caller's (`extract` and the CLI use `with`). Pages are
+    never cut into columns, so the source must be opened with `columns=1`. Experimental (D9).
     """
     if source.columns != 1:
         raise UsageError(f"a document engine reads whole pages; got columns {source.columns}")
+    if engine.batch_size < 1:
+        raise ValueError(f"a document engine's batch_size must be at least 1: {engine.batch_size}")
     total = len(source)
     pages: list[PageResult] = []
     batch: list[tuple[int, PageImage]] = []
@@ -79,10 +92,10 @@ def extract_source(
             on_page(number, total)
         batch.append((number, image))
         if len(batch) == engine.batch_size:
-            pages.extend(engine.read_pages(batch))
+            pages.extend(_read_batch(engine, batch))
             batch = []
     if batch:
-        pages.extend(engine.read_pages(batch))
+        pages.extend(_read_batch(engine, batch))
     return DocumentResult(engine.name, engine.model_revision, tuple(pages))
 
 
