@@ -21,6 +21,8 @@ from numpy.typing import NDArray
 from PIL import Image
 
 import scanscribe
+from scanscribe.engine import PageImage
+from scanscribe.results import Block, PageResult
 
 pytest_plugins = ["pytester"]
 
@@ -187,6 +189,86 @@ def make_factory() -> Callable[..., FakeFactory]:
     return make
 
 
+# --- Fake Docling engine (docling plan, phase 02) ------------------------------------------
+
+
+@dataclass
+class FakeDocumentEngine:
+    """A `DocumentEngine` that reads colors instead of text, a batch at a time.
+
+    By default each page becomes one paragraph block naming the palette color nearest to its
+    center pixel, as `FakeEngine` does. `blocks` scripts a page's blocks by page number;
+    `truncate` and `decode_errors` flag pages (R11, R23); `fail_on_batch` makes the Nth
+    `read_pages` call (1-based) raise `error`. `batches` records the page numbers of each call.
+    """
+
+    name: str = "docling-fake"
+    model_revision: str = "fake-revision"
+    batch_size: int = 4
+    blocks: dict[int, list[Block]] = field(default_factory=dict)
+    truncate: set[int] = field(default_factory=set)
+    decode_errors: set[int] = field(default_factory=set)
+    fail_on_batch: int | None = None
+    error: BaseException = field(default_factory=lambda: RuntimeError("engine failed"))
+    batches: list[list[int]] = field(default_factory=list)
+
+    def read_pages(self, pages: Sequence[tuple[int, PageImage]]) -> list[PageResult]:
+        assert 0 < len(pages) <= self.batch_size, f"batch of {len(pages)} pages"
+        self.batches.append([number for number, _image in pages])
+        if self.fail_on_batch is not None and len(self.batches) == self.fail_on_batch:
+            raise self.error
+        results = []
+        for number, image in pages:
+            if number in self.truncate or number in self.decode_errors:
+                blocks: tuple[Block, ...] = ()
+            elif number in self.blocks:
+                blocks = tuple(self.blocks[number])
+            else:
+                height, width = image.shape[:2]
+                color = nearest_color(image[height // 2, width // 2])
+                blocks = (Block(kind="paragraph", text=color, order=0),)
+            results.append(
+                PageResult(
+                    number=number,
+                    blocks=blocks,
+                    truncated=number in self.truncate,
+                    decode_error=number in self.decode_errors,
+                )
+            )
+        return results
+
+
+@dataclass
+class FakeDocumentFactory:
+    """A document engine factory that records its calls and counts the engines it builds."""
+
+    engine: FakeDocumentEngine = field(default_factory=FakeDocumentEngine)
+    calls: list[str | None] = field(default_factory=list)
+
+    @property
+    def builds(self) -> int:
+        return len(self.calls)
+
+    def __call__(self, device: str | None) -> FakeDocumentEngine:
+        self.calls.append(device)
+        return self.engine
+
+
+@pytest.fixture
+def doc_factory() -> FakeDocumentFactory:
+    return FakeDocumentFactory()
+
+
+@pytest.fixture
+def make_doc_factory() -> Callable[..., FakeDocumentFactory]:
+    """Builds a `FakeDocumentFactory` whose engine takes `FakeDocumentEngine`'s arguments."""
+
+    def make(**engine_kwargs: object) -> FakeDocumentFactory:
+        return FakeDocumentFactory(engine=FakeDocumentEngine(**engine_kwargs))
+
+    return make
+
+
 # --- Fake Paddle modules (phase 02) --------------------------------------------------------
 
 
@@ -256,16 +338,20 @@ def no_paddle(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     _forget_adapter()
 
 
-# --- No real Paddle (R13) ------------------------------------------------------------------
+# --- No real engine packages (R13; docling plan R9) -----------------------------------------------
+
+
+ENGINE_PACKAGES = ("paddle", "paddleocr", "torch", "torchvision", "transformers", "docling_core")
+"""Packages only an engine adapter may import, and only when it loads (R13; docling plan R9)."""
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    """Fail the run if any test imported the real `paddle` or `paddleocr` (R13).
+    """Fail the run if any test imported a real engine package (R13; docling plan R9).
 
     Fakes are removed after each test, so anything left in `sys.modules` is real. This sets the
     exit status instead of asserting, which pytest would report as an internal error.
     """
-    leaked = sorted(name for name in ("paddle", "paddleocr") if sys.modules.get(name) is not None)
+    leaked = sorted(name for name in ENGINE_PACKAGES if sys.modules.get(name) is not None)
     if leaked:
         reporter = session.config.pluginmanager.get_plugin("terminalreporter")
         message = f"R13: the test run imported the real {', '.join(leaked)}"

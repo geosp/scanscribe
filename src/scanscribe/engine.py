@@ -1,18 +1,20 @@
-"""The OCR engine interface and scanscribe's error types.
+"""The engine interfaces and scanscribe's error types.
 
-The CLI only talks to an engine through `OcrEngine`, so tests can pass a fake engine and never
-import PaddlePaddle (D1).
+The CLI talks to an engine only through `OcrEngine` (Paddle) or `DocumentEngine` (Docling), so
+tests pass fake engines and never import an engine's packages (ADR-0001, plan D1).
 """
 
 from __future__ import annotations
 
 import importlib
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
 import numpy as np
 from numpy.typing import NDArray
+
+from scanscribe.results import PageResult
 
 PageImage = NDArray[np.uint8]
 """An RGB image as a height × width × 3 array of bytes."""
@@ -22,6 +24,21 @@ class OcrEngine(Protocol):
     """Turns one RGB slice into its text lines, top to bottom."""
 
     def recognize(self, image: PageImage) -> list[str]: ...
+
+
+class DocumentEngine(Protocol):
+    """Reads whole pages into structured results, a batch at a time (plan D1, D6).
+
+    `read_pages` takes up to `batch_size` numbered RGB pages and returns one `PageResult` per
+    page, in the order given. `name` and `model_revision` identify the engine in a
+    `DocumentResult`. Experimental until the README calls Docling supported (D9).
+    """
+
+    name: str
+    model_revision: str
+    batch_size: int
+
+    def read_pages(self, pages: Sequence[tuple[int, PageImage]]) -> list[PageResult]: ...
 
 
 EngineFactory = Callable[[str, "str | None"], OcrEngine]
@@ -41,7 +58,7 @@ class InputError(ScanscribeError):
 
 
 class EngineMissingError(InputError):
-    """PaddleOCR or PaddlePaddle isn't installed (R14)."""
+    """The selected engine's packages aren't installed (R14; docling plan R3)."""
 
 
 ENGINE_MISSING_MESSAGE = (
@@ -50,6 +67,16 @@ ENGINE_MISSING_MESSAGE = (
 )
 
 _ENGINE_MODULES = frozenset({"paddle", "paddleocr"})
+
+DOCLING_MISSING_MESSAGE = (
+    "the Granite Docling engine is not installed; install it with `uv sync --extra docling` "
+    "(NVIDIA GPU on Linux)"
+)
+
+_DOCLING_MODULES = frozenset({"torch", "torchvision", "transformers", "docling_core"})
+
+DocumentEngineFactory = Callable[["str | None"], DocumentEngine]
+"""Builds a document engine from `device`, None when `--device` isn't given (docling plan D1)."""
 
 
 def _print_device(device: str) -> None:
@@ -76,4 +103,27 @@ def load_engine(
     resolved: str = adapter.resolve_device(device)
     (on_device or _print_device)(resolved)
     engine: OcrEngine = adapter.PaddleOcrEngine(lang, resolved)
+    return engine
+
+
+def load_document_engine(
+    device: str | None, *, on_device: Callable[[str], None] | None = None
+) -> DocumentEngine:
+    """Load the Granite Docling engine on a GPU and report its device (docling plan D1, D8).
+
+    The device goes to `on_device` when given, else to stderr as `Using device: <device>`, as
+    `load_engine` does. The Docling stack is imported here and only here (R9). Raises
+    `EngineMissingError` without the `docling` extra (R3), and `InputError` without a usable
+    CUDA GPU, before the model loads (R22), or for a model neither cached nor downloadable (R21).
+    Experimental until the README calls Docling supported (D9).
+    """
+    try:
+        adapter = importlib.import_module("scanscribe.docling_engine")
+    except ModuleNotFoundError as exc:
+        if (exc.name or "").split(".")[0] in _DOCLING_MODULES:
+            raise EngineMissingError(DOCLING_MISSING_MESSAGE) from exc
+        raise
+    resolved: str = adapter.resolve_device(device)
+    (on_device or _print_device)(resolved)
+    engine: DocumentEngine = adapter.DoclingEngine(resolved)
     return engine

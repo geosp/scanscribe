@@ -73,12 +73,15 @@ def test_main_exits_with_runs_code(monkeypatch: pytest.MonkeyPatch) -> None:
 CONFTEST = Path(__file__).with_name("conftest.py")
 
 
-@pytest.mark.parametrize(("leak", "expected"), [(True, 1), (False, 0)])
-def test_session_check_fails_a_run_that_imported_paddle(
-    pytester: pytest.Pytester, leak: bool, expected: int
+@pytest.mark.parametrize(
+    ("module", "leak", "expected"),
+    [("paddle", True, 1), ("torch", True, 1), ("docling_core", True, 1), ("paddle", False, 0)],
+)
+def test_session_check_fails_a_run_that_imported_an_engine_package(
+    pytester: pytest.Pytester, module: str, leak: bool, expected: int
 ) -> None:
     pytester.makeconftest(CONFTEST.read_text(encoding="utf-8"))
-    body = 'sys.modules["paddle"] = types.ModuleType("paddle")' if leak else "pass"
+    body = f'sys.modules["{module}"] = types.ModuleType("{module}")' if leak else "pass"
     pytester.makepyfile(
         f"""
         import sys, types
@@ -89,7 +92,7 @@ def test_session_check_fails_a_run_that_imported_paddle(
     )
     result = pytester.runpytest_subprocess()
     assert result.ret == expected
-    assert ("R13: the test run imported the real paddle" in result.stdout.str()) is leak
+    assert (f"R13: the test run imported the real {module}" in result.stdout.str()) is leak
 
 
 def test_version_matches_pyproject() -> None:
