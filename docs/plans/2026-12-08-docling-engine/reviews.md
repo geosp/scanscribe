@@ -269,3 +269,11 @@ Reviewers: contract ✅ · failure ✅ · scope ✅
 | F167 | Nit | scope | process | The phase file still showed `impl_review: none` while round 1's reports were committed | accepted: `impl_review` set when the round was recorded |
 | F168 | Nit | contract | 2.6 | Task 2.6 (tag command) is unticked | accepted: ticked when the PR description carries the tag command |
 Fixes: 9 Nits (F153-F158, F160-F162). Accepted: 7 Nits. 310 passed, 6 skipped. `impl_review` is `passed`.
+
+## 2026-12-09 · done · phase 04
+Gate passed. Repository checks before closing: `uv sync --locked`, ruff, ruff format, mypy, pytest
+(310 passed, 6 skipped), `sync_agents.py --check`; also run at the version bump (task 2.5, F165).
+Model tests on `gpu:0` (RTX 3060) pass (6). The owner accepted ADR-0004 on 2026-12-09 in the
+session (F165). No manual OCR check on real input: this phase doesn't change OCR behavior, and the
+owner dropped real-page scoring. The `v0.3.0` tag command is in the PR description (task 2.6).
+All four phases are done; the plan is `implemented`.

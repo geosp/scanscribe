@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: Evaluation and release
-status: impl-reviewed
+status: done
 branch: feat/19-docling-evaluation
 base: 09d6ab045b0e471200dc8288cb7835ae67ee24e5
 delivers: [R14, R15, R16, R17, R19, R20]
@@ -45,4 +45,4 @@ plan Decision log).
   `docs/adrs/README.md`; the owner reviews and accepts it.
 - [x] 2.5 Bump the version to `0.3.0` in `pyproject.toml` and `src/scanscribe/__init__.py`, and
   date the CHANGELOG entry. Verify: `tests/test_entry_point.py` passes; full check suite.
-- [ ] 2.6 Give the owner the `v0.3.0` tag command. Verify: the command in the PR description.
+- [x] 2.6 Give the owner the `v0.3.0` tag command. Verify: the command in the PR description.
