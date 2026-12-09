@@ -190,9 +190,19 @@ def _report_page(number: int, _total: int) -> None:
     _progress(f"Processing page {number}...")
 
 
-def _report_flags(result: DocumentResult) -> None:
-    """One stderr line per truncated or undecodable page (docling plan R18)."""
+def _report_flags(result: DocumentResult, format: str = "text") -> None:
+    """One stderr line per truncated, undecodable or unrendered page (docling plan R18).
+
+    A page with text but no rendering is named only for the formats that use the rendering:
+    in Markdown and HTML it has only its page marker (impl review F134).
+    """
     for page in result.pages:
+        rendered = {"markdown": page.markdown, "html": page.html}
+        if format in rendered and page.blocks and rendered[format] is None:
+            _progress(
+                f"Page {page.number} could not be rendered as {format}; "
+                "it has only its page marker."
+            )
         if page.truncated:
             _progress(
                 f"Page {page.number} was cut off at the token cap; its text may be incomplete."
@@ -219,8 +229,8 @@ def convert(
             result = extract_source(source, document_engine, on_page=_report_page)
         text = export_document(result, args.format)
         write_atomic(output, text)
-        _report_flags(result)
-        _progress(f"Extracted text written to {output}")
+        _report_flags(result, args.format)
+        _progress(f"Extracted {args.format} written to {output}")
         return
     with open_source(args.input, args.dpi, args.columns) as source:
         try:

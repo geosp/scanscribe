@@ -9,9 +9,17 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import assert_no_invented_structure
 
 from scanscribe.engine import UsageError
-from scanscribe.output import default_output_path, export_document, format_pages, write_atomic
+from scanscribe.output import (
+    FORMATS,
+    SUFFIXES,
+    default_output_path,
+    export_document,
+    format_pages,
+    write_atomic,
+)
 from scanscribe.results import BBox, Block, DocumentResult, PageResult
 
 # --- Format (R3) -------------------------------------------------------------------------
@@ -269,9 +277,7 @@ def test_a_paragraphs_only_page_gains_no_structure() -> None:
     )
     result = DocumentResult("docling", "abc", (page,))
     markdown = export_document(result, "markdown")
-    assert not any(line.startswith(("#", "|")) for line in markdown.splitlines())
-    html = export_document(result, "html")
-    assert not any(tag in html for tag in ("<h1", "<h2", "<h3", "<table"))
+    assert_no_invented_structure(markdown, export_document(result, "html"))
     for block in json.loads(export_document(result, "json"))["pages"][0]["blocks"]:
         assert (block["kind"], block["level"], block["rows"], block["bbox"]) == (
             "paragraph",
@@ -279,6 +285,12 @@ def test_a_paragraphs_only_page_gains_no_structure() -> None:
             None,
             None,
         )
+
+
+def test_every_format_has_a_writer_and_a_suffix() -> None:
+    """One list of formats: `--format`, the writers and the suffixes can't drift (F138)."""
+    assert FORMATS == ("text", "markdown", "json", "html")
+    assert set(SUFFIXES) == set(FORMATS)
 
 
 def test_export_rejects_an_unknown_format() -> None:

@@ -24,9 +24,6 @@ def format_pages(pages: list[list[str]]) -> str:
     )
 
 
-FORMATS = ("text", "markdown", "json", "html")
-"""The formats `export_document` writes (docling plan D3, R5)."""
-
 SCHEMA_VERSION = 1
 """The JSON format's version, frozen in phase 01 (docling plan notes.md#d2)."""
 
@@ -97,6 +94,9 @@ def _json(result: DocumentResult) -> str:
 
 
 _WRITERS = {"text": _text, "markdown": _markdown, "json": _json, "html": _html}
+
+FORMATS = tuple(_WRITERS)
+"""The formats `export_document` writes (docling plan D3, R5), in `--format`'s order."""
 
 SUFFIXES = {"text": ".txt", "markdown": ".md", "json": ".json", "html": ".html"}
 """The default output's suffix for each format (docling plan R6)."""

@@ -11,6 +11,7 @@ import contextlib
 import enum
 import os
 import random
+import re
 import sys
 import types
 from collections.abc import Callable, Iterator, Sequence
@@ -204,6 +205,19 @@ def pages_never_read(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "open_source", fail)
 
 
+# --- No invented structure (docling plan R8) ---------------------------------------------
+
+_MARKDOWN_STRUCTURE = re.compile(r"^\s*(#|\||=+\s*$|-{3,}\s*$|[-*+]\s|\d+\.\s)", re.MULTILINE)
+"""A Markdown line that opens a heading, table, setext underline, rule or list item."""
+_HTML_STRUCTURE = re.compile(r"<(h[1-6]|table|thead|tbody|tr|th|td|ul|ol|li|img|figure|pre)\b")
+
+
+def assert_no_invented_structure(markdown: str, html: str) -> None:
+    """Neither rendering has a heading, table, list, picture or code block (R8)."""
+    assert _MARKDOWN_STRUCTURE.search(markdown) is None, markdown
+    assert _HTML_STRUCTURE.search(html) is None, html
+
+
 # --- Fake Docling engine (docling plan, phase 02) ------------------------------------------
 
 
@@ -387,6 +401,8 @@ class FakeDocling:
     render_fail: set[str] = field(default_factory=set)
     """Colors whose decoded document raises ValueError while rendered as Markdown."""
     no_body: set[str] = field(default_factory=set)
+    body_attributes: set[str] = field(default_factory=set)
+    """Colors whose rendered HTML opens the body with attributes, `<body class='doc'>`."""
     """Colors whose rendered HTML has no `<body>`."""
     tokenizer_pad: int | None = PAD
     """The tokenizer's `pad_token_id`."""
@@ -594,7 +610,8 @@ def _docling_modules(state: FakeDocling) -> dict[str, types.ModuleType]:
             if self.color in state.no_body:
                 return page
             head = "<!DOCTYPE html>\n<html>\n<head>\n<style>body { margin: 0 }</style>\n</head>"
-            return f"{head}\n<body>\n{page}\n</body>\n</html>"
+            body = "<body class='doc'>" if self.color in state.body_attributes else "<body>"
+            return f"{head}\n{body}\n{page}\n</body>\n</html>"
 
     class Deserializer:
         def deserialize_str(self, text: str) -> Doc:

@@ -219,12 +219,21 @@ def test_a_truncated_page_that_decodes_keeps_its_markdown(fake_docling: FakeDocl
 
 
 @pytest.mark.parametrize("failure", ["render_fail", "no_body"])
-def test_a_page_that_wont_render_is_a_decode_error(fake_docling: FakeDocling, failure: str) -> None:
+def test_a_page_that_wont_render_keeps_its_blocks(fake_docling: FakeDocling, failure: str) -> None:
+    """A render failure costs only the Markdown and HTML, never the decoded text (F134)."""
     setattr(fake_docling, failure, {"red"})
     engine = adapter().DoclingEngine("gpu:0")
     bad, fine = engine.read_pages([page(1, "red"), page(2, "yellow")])
-    assert (bad.decode_error, bad.blocks, bad.markdown, bad.html) == (True, (), None, None)
+    assert (bad.decode_error, bad.markdown, bad.html) == (False, None, None)
+    assert [b.text for b in bad.blocks] == ["x = 1", "", "red"]
     assert (fine.decode_error, fine.markdown) == (False, "x = 1\n\n<!-- image -->\n\nyellow")
+
+
+def test_a_body_tag_with_attributes_is_still_the_body(fake_docling: FakeDocling) -> None:
+    fake_docling.body_attributes = {"red"}
+    engine = adapter().DoclingEngine("gpu:0")
+    (red,) = engine.read_pages([page(1, "red")])
+    assert red.html == "<div class='page'>\n<p>red</p>\n</div>"
 
 
 def test_a_page_without_decoded_output_has_no_markdown_or_html(fake_docling: FakeDocling) -> None:

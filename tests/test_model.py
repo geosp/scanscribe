@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import assert_no_invented_structure
 
 pytestmark = [
     pytest.mark.model,
@@ -134,11 +135,31 @@ def test_real_docling_core_adds_no_structure_to_a_paragraphs_only_page() -> None
     page = PageResult(1, decoded.blocks, markdown=decoded.markdown, html=decoded.html)
     result = DocumentResult("docling", adapter.REVISION, (page,))
     markdown = export_document(result, "markdown")
-    assert "Second paragraph." in markdown
-    assert not any(line.startswith(("#", "|")) for line in markdown.splitlines())
     html = export_document(result, "html")
+    assert "Second paragraph." in markdown
     assert "<p>Second paragraph.</p>" in html
-    assert not any(tag in html for tag in ("<h1", "<h2", "<h3", "<h4", "<table", "<img"))
+    assert_no_invented_structure(markdown, html)
+
+
+HEADER_AND_FOOTER = """<doclang>
+  <page_header>Running head</page_header>
+  <text>A paragraph between them.</text>
+  <page_footer>42</page_footer>
+</doclang>"""
+"""A hand-written DocLang page with a page header and footer around one paragraph (D2)."""
+
+
+def test_real_docling_core_renders_page_headers_and_footers() -> None:
+    """D2: Markdown and HTML cover page headers and footers, as the blocks do (impl review F137)."""
+    import scanscribe.docling_engine as adapter
+
+    decoded = adapter.decode(HEADER_AND_FOOTER)
+    assert decoded is not None
+    assert [b.kind for b in decoded.blocks] == ["page_header", "paragraph", "page_footer"]
+    assert decoded.markdown is not None and decoded.html is not None
+    for text in ("Running head", "A paragraph between them.", "42"):
+        assert text in decoded.markdown
+        assert f"<p>{text}</p>" in decoded.html
 
 
 def test_the_cli_runs_offline_with_the_cached_model(two_pages: Path, tmp_path: Path) -> None:

@@ -63,6 +63,9 @@ _KINDS: dict[str, BlockKind] = {
 
 _GPU_NAME = re.compile(r"gpu(?::(\d+))?")
 
+_BODY = re.compile(r"<body\b[^>]*>")
+"""docling-core's opening body tag, with or without attributes."""
+
 _LAYERS = {ContentLayer.BODY, ContentLayer.FURNITURE}
 """Body and furniture (page headers and footers): blocks, Markdown and HTML all cover both."""
 
@@ -139,11 +142,14 @@ def blocks_from(doc: Any) -> tuple[Block, ...]:
 
 
 class Decoded(NamedTuple):
-    """One page's blocks and its Markdown and HTML as docling-core renders them (D2)."""
+    """One page's blocks and its Markdown and HTML as docling-core renders them (D2).
+
+    `markdown` and `html` are None when the page decoded but could not be rendered.
+    """
 
     blocks: tuple[Block, ...]
-    markdown: str
-    html: str
+    markdown: str | None
+    html: str | None
 
 
 def render(doc: Any) -> tuple[str, str]:
@@ -154,22 +160,30 @@ def render(doc: Any) -> tuple[str, str]:
     """
     markdown = doc.export_to_markdown(included_content_layers=_LAYERS)
     page = doc.export_to_html(included_content_layers=_LAYERS)
-    start = page.index("<body>") + len("<body>")
+    body = _BODY.search(page)
     end = page.rindex("</body>")
-    return markdown, page[start:end].strip()
+    if body is None or body.end() > end:
+        raise ValueError("docling-core's HTML has no body")
+    return markdown, page[body.end() : end].strip()
 
 
 def decode(doclang: str) -> Decoded | None:
-    """The page decoded and rendered, or None when docling-core can't do it (R11, R23).
+    """The page decoded and rendered, or None when docling-core can't decode it (R11, R23).
 
-    Any error while decoding, reading the decoded items or rendering them counts: one bad page
-    never ends a run.
+    Any error while decoding or reading the decoded items counts: one bad page never ends a run.
+    A page that decodes but won't render keeps its blocks, with no Markdown or HTML, so a change
+    in docling-core's rendering never costs the text (impl review F134).
     """
     try:
         doc = DocLangDocDeserializer().deserialize_str(doclang)
-        return Decoded(blocks_from(doc), *render(doc))
+        blocks = blocks_from(doc)
     except Exception:
         return None
+    try:
+        markdown, html = render(doc)
+    except Exception:
+        return Decoded(blocks, None, None)
+    return Decoded(blocks, markdown, html)
 
 
 def _model_missing(exc: OSError) -> bool:
