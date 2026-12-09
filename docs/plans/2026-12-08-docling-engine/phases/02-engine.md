@@ -45,11 +45,11 @@ before.
 
 - [ ] 3.1 Add `docling_engine.py`: device resolution, GPU only (D8, R22), the pinned model load
       (D7), per-page
-  density routing and generation with the cap (D6, R11), DocLang decoding and `PageResult` building
-  (D4). A page whose cut-off output won't decode gets no blocks and stays `truncated` (R11). Model
-  calls send stdout to stderr, as `paddle_engine.py` does (ADR-0001). Verify: unit tests with fake
-  `torch`, `transformers` and `docling_core` modules, like `fake_paddle`, including a decoder that
-  raises.
+  density routing, batches of 4 grouped by route and generation with the cap (D6, R11), DocLang
+  decoding and `PageResult` building (D4). A page whose cut-off output won't decode gets no blocks
+  and stays `truncated` (R11). Model calls send stdout to stderr, as `paddle_engine.py` does
+  (ADR-0001). Verify: unit tests with fake `torch`, `transformers` and `docling_core` modules, like
+  `fake_paddle`, including a decoder that raises and a batch whose pages take different routes.
 - [ ] 3.2 Add `load_document_engine` to `engine.py`, with the R3 error for a missing extra and
   the R21 error for an uncached model offline and the R22 error with no CUDA GPU. Make
   `EngineMissingError`'s docstring engine-neutral; `ENGINE_MISSING_MESSAGE` stays as it is (R1).

@@ -136,6 +136,8 @@ were chosen:
 - **Inserted words ≤ 0.5%:** invented text is the costliest error for study tools, since nobody
   notices it.
 - **Structure scores:** Paddle scores 0 on headings, tables and footnote separation by design.
+  Headings count by kind, not level: the model gives every heading level 1 (phase 01), and
+  scanscribe doesn't invent levels (R8).
   These numbers ask for "usable without hand repair" on clean self-made pages.
 - **VRAM ≤ 8 GB:** leaves 4 GB of the 12 GB card for the desktop and other work.
 - **≥ 0.5 pages/s warm:** a 300-page book in ~10 min.

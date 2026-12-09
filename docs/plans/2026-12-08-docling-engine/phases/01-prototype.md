@@ -42,17 +42,17 @@ findings change goes back into the plan through `update`.
   inserted words and repeated lines (R14, R15, R19, R20), and JSON-format output for the R16
   measures. It prints counts only. Verify: hand-made outputs in both formats, scored perfect
   and with known errors, give the expected numbers.
-- [ ] 2.4 Add `measure.py` for cold load, warm pages/s and peak RAM and VRAM (R17). Verify: it
-  runs on Paddle, and its whole-run wall times for the 14-page self-made set and the 9-page English
-  chapter are within 20% of the 2026-11-16 GPU figures (5.7 s and 14.4 s).
+- [x] 2.4 Add `measure.py` for cold load, warm pages/s and peak RAM and VRAM (R17). Verify: it
+  runs on Paddle, and its whole-run wall time for the 14-page 2026-11-16 colour set is within 20% of
+  that day's GPU figure (5.7 s). The 9-page English chapter check moves to phase 04 task 1.2.
 - [x] 2.5 Run today's `main` with `--extra gpu` and with `--extra cpu` on the self-made set and
   store each extra's default output as its Paddle baseline in the demo folder (R1), since the two
   builds differ slightly. Verify: files committed; the device recorded for each.
 
 ### 3. Prototype runs
 
-- [ ] 3.1 Run the model through Transformers (D4) on the self-made set, on the GPU only (D8),
-  and on the local chapter for the R17 measures only (counts leave the machine, no text). A
+- [x] 3.1 Run the model through Transformers (D4) on the self-made set, on the GPU only (D8).
+  R17 is measured on this set; the local chapter waits for phase 04 (owner's choice). A
   prototype script writes text and JSON in the frozen shapes. Record the R17 measures, whether the
   real `docling-core` decodes a cap-truncated output or raises (R11), the
   densest page's token count and the GPU time for a page that hits the cap (D6), and whether
@@ -63,5 +63,5 @@ findings change goes back into the plan through `update`.
   comparison table, or the version and the reason, in the demo README.
 - [x] 3.3 Confirm offline operation: a cached run with `HF_HUB_OFFLINE=1` and the network
   disabled (R12), and the error from an empty cache (R21). Verify: commands and results recorded. If
-  any R17 limit on the local chapter or the D4 comparison fails, stop and propose `update` before
+  any R17 limit on the self-made set or the D4 comparison fails, stop and propose `update` before
   phase 02.

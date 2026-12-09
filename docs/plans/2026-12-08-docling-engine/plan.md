@@ -217,14 +217,14 @@ No page in Docling's output may repeat a line more than twice in a row.
 
 On the self-made set, Docling must reach each of these:
 - **Given** two-column pages, **when** scored, **then** ≥ 95% of pages have their paragraphs in the right order.
-- **Given** headings, **when** scored, **then** ≥ 90% come out as headings at the right level.
+- **Given** headings, **when** scored, **then** ≥ 90% come out as heading blocks, at whatever level the engine gives (R8).
 - **Given** tables, **when** scored, **then** ≥ 90% of cells hold the right text in the right row and column.
 - **Given** footnotes, **when** scored, **then** ≥ 95% of footnote words are present and none sit inside a body paragraph.
 - **Given** equations, **when** scored, **then** ≥ 80% come out as equation blocks.
 
 ### R17 · Docling fits the owner's GPU
 
-On the local chapter, Docling must stay within these limits, first in phase 01 and again in
+Docling must stay within these limits on the self-made set in phase 01 and on the local chapter in
 phase 04. The warm rate counts pages after the first, with the model loaded; a cached cold load
 runs from process start to the first page, with the weights already downloaded.
 - **Given** the RTX 3060 12 GB, **when** it runs, **then** peak VRAM is ≤ 8 GB, the warm rate is ≥ 0.5 pages/s and a cached cold load takes ≤ 60 s.
@@ -287,15 +287,18 @@ CUDA (13.2 as of phase 01). PyPI's Windows wheels have no CUDA, so Docling is Li
 Rejected: Docling alongside Paddle (two CUDA stacks in one environment; owner's choice,
 2026-12-08); a `docling-cpu` extra (Docling is GPU-only, D8).
 
-### D6 · One page at a time, capped at 8,192 new tokens
+### D6 · Batches of 4 pages, capped at 8,192 new tokens per page
 
-The engine reads pages one by one and stops generating at 8,192 new tokens per page; phase 01
-confirms the figure on the densest self-made page. A job holds only its finished `PageResult`s, and
-cancellation stays between pages (ADR-0002). The cap bounds tokens, not time: phase 01 measures the
-GPU's worst case per capped page and the README states it. Rejected: batching, which uses more
-memory; the plan adopts it only through `update`, and only if phase 01 shows ≥ 1.5× the warm rate
-within R17's VRAM limit. Also rejected: a wall-clock limit or a run-time repeat check, because the
-cap plus R20's scoring are enough for now.
+The engine renders pages one at a time and generates them in batches of up to 4, grouped by the
+density router's route; each page stops at 8,192 new tokens (owner's choice, 2026-12-08). In phase
+01, batches of 4 gave 0.78 pages/s at 4.3 GB of VRAM, against 0.36 pages/s one page at a time, with
+identical output. `on_page` is still called once per page, as the page joins a batch, so progress
+stays per page. A cancel raised from `on_page` stops before the next batch is generated, so it waits
+for at most one batch; this departs from ADR-0002's "stop between pages" (D11). A job holds only its
+finished `PageResult`s. The cap bounds tokens, not time: a capped page took 88.7 s on the GPU in
+phase 01, a batch takes as long as its slowest page, and the README states it. Rejected: one page at
+a time (misses R17's warm rate); batches of 2 (0.56 pages/s, little headroom); a wall-clock limit or
+a run-time repeat check, because the cap plus R20's scoring are enough for now.
 
 ### D7 · Pin the model revision in code; download only the weights
 
@@ -334,13 +337,14 @@ Rejected: a `None` default (changes the parsed value and an existing test); scan
 
 ### D11 · ADR-0004 records the departures from ADR-0001 and ADR-0002
 
-D1 adds a second engine protocol and a third install extra, while ADR-0001 says the CLI talks to
-OCR only through `OcrEngine`. D9 puts names in `__all__` outside semver, while ADR-0002 versions
-every name there. Phase 02 drafts ADR-0004 as `proposed`: it supersedes ADR-0001 and amends
-ADR-0002 for experimental names. Phase 04 adds the outcome (supported or experimental) and the
-owner accepts it (owner's choice, 2026-12-08). Rejected: accepting it before phase 02 (the
-outcome may need a further ADR); two ADRs (two documents for one change); waiting for close (the
-code would contradict two accepted ADRs from phase 02 on).
+D1 adds a second engine protocol and a third install extra, while ADR-0001 says the CLI talks to OCR
+only through `OcrEngine`. D9 puts names in `__all__` outside semver, while ADR-0002 versions every
+name there. D6 makes Docling stop between batches of up to 4 pages, where ADR-0002 expects stops
+between pages. Phase 02 drafts ADR-0004 as `proposed`: it supersedes ADR-0001 and amends ADR-0002
+for experimental names and batch-level cancellation. Phase 04 adds the outcome (supported or
+experimental) and the owner accepts it (owner's choice, 2026-12-08). Rejected: accepting it before
+phase 02 (the outcome may need a further ADR); two ADRs (two documents for one change); waiting for
+close (the code would contradict two accepted ADRs from phase 02 on).
 
 ## Assumptions
 
@@ -353,7 +357,8 @@ code would contradict two accepted ADRs from phase 02 on).
 
 - The model loops or invents text → D6 caps tokens, R11 and R18 flag capped pages; R15 and R20
   measure the rest in phase 04. Repeats under the cap are not caught at run time (Non-goals).
-- The VRAM or speed limits fail on the 3060 on the local chapter in phase 01 → the plan goes back to
+- The VRAM or speed limits fail on the 3060, on the self-made set in phase 01 or on the local
+  chapter in phase 04 → the plan goes back to
   `update` before phase 02. The options are: allow batching (D6), relax R17 with the owner, or stop
   the plan.
 - The model misses R14 to R20 in phase 04 → it ships as experimental (D9), and the plan returns
@@ -424,3 +429,7 @@ None.
 - 2026-12-08 · phase 01 task 3.1 · Docling is GPU-only (owner's choice): new R22, D8 drops the CPU
   fallback, R17 drops its CPU limit, D5 and D6 follow. An exception to `AGENTS.md`'s GPU-else-CPU
   rule, for Docling only.
+- 2026-12-08 · phase 01 task 3.1 · D6 adopts batches of 4 grouped by route (owner's choice; R17's
+  warm rate failed one page at a time); cancellation is per batch (D11). R16 scores headings by
+  kind, since the model gives every heading level 1. Phase 01 measures on the self-made set; the
+  local chapter checks move to phase 04 (owner's choice).

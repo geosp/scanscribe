@@ -101,7 +101,8 @@ def main(truth_path: Path) -> int:
     foot_words = r["footnote_words"][1]
     results += [
         check("json errors: reading order", r["reading_order"], (3, 4)),
-        check("json errors: headings", r["headings"], (13, 14)),
+        check("json errors: headings by kind", r["headings"], (14, 14)),
+        check("json errors: heading levels", r["heading_levels"], (13, 14)),
         check("json errors: table cells", r["table_cells"], (39, 40)),
         check(
             "json errors: footnote words",

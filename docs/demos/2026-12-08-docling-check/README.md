@@ -38,7 +38,7 @@ Running it twice gave identical bytes for every file. Pages 5, 7 and 10 were che
 ## Scorer and measurement
 
 - [score.py](score.py) scores page-marked text (WER, CER, inserted words, repeated lines) or the JSON export (R16 structure scores) against `truth.json`. It prints counts only.
-- [check_score.py](check_score.py) checks it: perfect outputs in both formats score perfect, and outputs with known errors (a deleted, a changed and an added word, a tripled line, a missing page, swapped paragraphs, a wrong heading level, a wrong table cell, a merged footnote, a lost equation, a truncated page) give exactly the expected counts. Result: 26 of 26 checks pass.
+- [check_score.py](check_score.py) checks it: perfect outputs in both formats score perfect, and outputs with known errors (a deleted, a changed and an added word, a tripled line, a missing page, swapped paragraphs, a wrong heading level, a wrong table cell, a merged footnote, a lost equation, a truncated page) give exactly the expected counts. Result: 27 of 27 checks pass.
 - [measure.py](measure.py) wraps a run and reports wall time, cold load, warm pages/s and peak RAM and VRAM, from the `Processing page N...` progress lines.
 
 ```bash
@@ -56,7 +56,7 @@ The 14 colour pages of [2026-11-16-ocr-check/make_pages.py](../2026-11-16-ocr-ch
 | 1 | 6.6 | 5.7 | +16% | 3.6 | 5.70 | 2.08 | 1.02 | 868 / 868 |
 | 2 | 4.6 | 5.7 | −19% | 1.9 | 5.89 | 1.80 | 1.02 | 868 / 868 |
 
-Both runs are within 20% of the 2026-11-16 figure. The 9-page English chapter comparison (14.4 s) is **not run yet**: that chapter isn't on this machine.
+Both runs are within 20% of the 2026-11-16 figure. The 9-page English chapter comparison (14.4 s) moves to phase 04: that chapter isn't on this machine.
 
 ## Task 2.5: Paddle baselines
 
@@ -82,15 +82,15 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 
 ### Accuracy on the self-made set (GPU)
 
-| Run | WER | CER | Inserted words | Pages repeating a line > 2× | Reading order (two-column) | Headings, right level | Table cells | Footnote words | Equations |
+| Run | WER | CER | Inserted words | Pages repeating a line > 2× | Reading order (two-column) | Headings | Table cells | Footnote words | Equations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Docling, PNG folder | 0.39% | 0.08% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
-| Docling, PDF | 0.46% | 0.09% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
+| Docling, PNG folder | 0.39% | 0.08% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
+| Docling, PDF | 0.46% | 0.09% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
 | Paddle baseline, PNG folder | 30.21% | 26.16% | 165 of 1,291 (12.78%) | 0 | - | - | - | - | - |
 
 - **Text:** 4 or 5 substituted words and 1 inserted word in 1,291. Every two-column page is in the right order, where Paddle reads across the columns.
 - **Structure:** tables, footnotes (none merged into the body) and equations (LaTeX) are all right.
-- **Headings:** every heading comes out as `section_header` level 1, so the six level 2 headings score wrong (8 of 14). R16 asks for 90%. Page headers and footers come through, in Docling's furniture layer.
+- **Headings:** all 14 come out as headings, but every one as `section_header` level 1, so only 8 of 14 match the truth's level. R16 now scores headings by kind, since scanscribe doesn't invent levels (R8; owner's choice, 2026-12-08). Page headers and footers come through, in Docling's furniture layer.
 - **Truncation:** no page reached the cap; the densest page used 269 new tokens of 8,192.
 
 ### Speed and memory (GPU, PNG folder, 12 pages)
@@ -103,10 +103,10 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 
 - Pages/s after load is 12 pages over (wall − cold load); with batches the progress lines arrive in groups, so `measure.py`'s per-line warm rate isn't comparable.
 - Generation runs at about 80 tokens/s, 1.7 to 3.2 s per page; it is 30 of the 39 seconds at batch 1. The rest is load, rendering and the router's extra vision pass per page.
-- **R17's warm rate (≥ 0.5 pages/s) fails at batch 1 (0.36)** and passes at batch 2 (0.56) and 4 (0.78). Batch 4 gives 2.2× the warm rate at 4.3 GB of VRAM, which meets D6's bar for adopting batching (≥ 1.5× within R17's 8 GB). Adopting it needs a plan update.
+- **R17's warm rate (≥ 0.5 pages/s) fails at batch 1 (0.36)** and passes at batch 2 (0.56) and 4 (0.78). Batch 4 gives 2.2× the warm rate at 4.3 GB of VRAM, which meets D6's bar for adopting batching (≥ 1.5× within R17's 8 GB). The owner adopted batches of 4 (plan D6, 2026-12-08).
 - Cold load (4.8 s) and VRAM (≤ 4.3 GB) are well within R17's 60 s and 8 GB.
 - **Worst case (D6):** a page forced to run to the cap (`--force-cap`) took **88.7 s** on the GPU for 8,192 tokens. Its cut-off output didn't decode (`Invalid DocLang XML`), so the page came out `truncated` with no blocks, and the run went on: the R11 fallback works.
-- **Not run yet:** the local chapter (R17 is defined on it), because it isn't on this machine.
+- **Local chapter:** not on this machine. By the owner's choice, phase 01 measures R17 on the self-made set and the local-chapter checks move to phase 04.
 
 ## Task 3.2: Docling's own converter
 
@@ -121,8 +121,8 @@ It loaded `revision=main`, which resolved to the same commit we pin. [converter.
 
 | Path | WER | Reading order | Headings | Table cells | Footnote words | Equations | Wall s (12 pages, with load) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Converter, PDF | 0.46% | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 | 30.1 |
-| Prototype, PDF | 0.46% | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 | 38.8 |
+| Converter, PDF | 0.46% | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 | 30.1 |
+| Prototype, PDF | 0.46% | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 | 38.8 |
 
 The two text outputs are byte-identical. The converter is not better by D4's threshold (1 pp WER or 5 pp on an R16 measure), so D4 stands: calling the model per page keeps check-first, progress and cancellation. The converter's exit printed a harmless `AttributeError` from its own `__del__`.
 

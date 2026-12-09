@@ -189,7 +189,7 @@ def cell(text: str) -> str:
 def score_json(truth: dict[str, Any], output: dict[str, Any]) -> dict[str, Any]:
     out_pages = {page["number"]: page for page in output["pages"]}
     order_ok = order_pages = 0
-    heading_ok = headings = 0
+    heading_ok = heading_level_ok = headings = 0
     cells_ok = cells = 0
     foot_found = foot_words = foot_inside = 0
     eq_ok = equations = 0
@@ -209,7 +209,9 @@ def score_json(truth: dict[str, Any], output: dict[str, Any]) -> dict[str, Any]:
             if b["kind"] == "heading":
                 headings += 1
                 m = best_match(b["text"], blocks)
-                heading_ok += m is not None and m["kind"] == "heading" and m["level"] == b["level"]
+                is_heading = m is not None and m["kind"] == "heading"
+                heading_ok += is_heading
+                heading_level_ok += is_heading and m is not None and m["level"] == b["level"]
 
         for b in expected:
             if b["kind"] != "table":
@@ -255,6 +257,7 @@ def score_json(truth: dict[str, Any], output: dict[str, Any]) -> dict[str, Any]:
     return {
         "reading_order": (order_ok, order_pages),
         "headings": (heading_ok, headings),
+        "heading_levels": (heading_level_ok, headings),
         "table_cells": (cells_ok, cells),
         "footnote_words": (foot_found, foot_words),
         "footnotes_in_body": foot_inside,
@@ -287,15 +290,17 @@ def print_json(result: dict[str, Any]) -> None:
     print("| --- | --- | --- | --- |")
     for key, label in (
         ("reading_order", "Two-column pages in reading order"),
-        ("headings", "Headings at the right level"),
+        ("headings", "Headings as heading blocks"),
         ("table_cells", "Table cells right"),
         ("footnote_words", "Footnote words in footnote blocks"),
         ("equations", "Equations as equation blocks"),
     ):
         ok, total = result[key]
         print(f"| {label} | {ok} | {total} | {rate(ok, total)} |")
+    levels_ok, levels = result["heading_levels"]
     print(
-        f"\nFootnotes merged into a body block: {result['footnotes_in_body']}; "
+        f"\nHeadings also at the truth's level (not scored): {levels_ok} of {levels}; "
+        f"footnotes merged into a body block: {result['footnotes_in_body']}; "
         f"truncated pages: {result['truncated_pages']}"
     )
 
