@@ -17,14 +17,18 @@ NO_PADDLE_SCRIPT = textwrap.dedent(
     """
     import sys
     import scanscribe, scanscribe.api, scanscribe.cli, scanscribe.engine, scanscribe.output
-    import scanscribe.pages
+    import scanscribe.pages, scanscribe.results
     from scanscribe import *
     from scanscribe.cli import run
     from scanscribe.engine import load_engine
 
     code = run(["--help"], load_engine)
     unbound = [name for name in scanscribe.__all__ if name not in globals()]
-    leaked = [m for m in ("paddle", "paddleocr", "scanscribe.paddle_engine") if m in sys.modules]
+    engine_modules = (
+        "paddle", "paddleocr", "scanscribe.paddle_engine",
+        "torch", "torchvision", "transformers", "docling_core", "scanscribe.docling_engine",
+    )
+    leaked = [m for m in engine_modules if m in sys.modules]
     print("RESULT", code, unbound, leaked, file=sys.stderr)
     """
 )
@@ -39,17 +43,28 @@ def test_import_path_and_help_never_import_paddle() -> None:
 
 
 PUBLIC_API = [
+    "BBox",
+    "Block",
+    "BlockKind",
+    "DocumentEngine",
+    "DocumentEngineFactory",
+    "DocumentResult",
     "EngineFactory",
     "EngineMissingError",
     "IMAGE_EXTENSIONS",
     "InputError",
     "OcrEngine",
     "PageImage",
+    "PageResult",
     "PageSource",
     "ProgressCallback",
     "ScanscribeError",
     "UsageError",
+    "export_document",
+    "extract",
+    "extract_source",
     "format_pages",
+    "load_document_engine",
     "load_engine",
     "ocr_source",
     "open_source",
@@ -61,6 +76,24 @@ PUBLIC_API = [
 def test_all_is_exactly_the_public_api() -> None:
     assert sorted(scanscribe.__all__) == sorted(PUBLIC_API)
     assert len(set(scanscribe.__all__)) == len(scanscribe.__all__)
+
+
+def test_experimental_names_are_public_docling_names() -> None:
+    """The Docling names stay outside semver until Docling is supported (docling plan D9)."""
+    assert set(scanscribe.__all__) >= scanscribe.EXPERIMENTAL
+    assert {
+        "BBox",
+        "Block",
+        "BlockKind",
+        "DocumentEngine",
+        "DocumentEngineFactory",
+        "DocumentResult",
+        "PageResult",
+        "export_document",
+        "extract",
+        "extract_source",
+        "load_document_engine",
+    } == scanscribe.EXPERIMENTAL
 
 
 def test_main_exits_with_runs_code(monkeypatch: pytest.MonkeyPatch) -> None:
