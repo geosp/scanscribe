@@ -44,7 +44,7 @@ downstream tools.
 
 ### 2. Documentation
 
-- [ ] 2.1 README: engines and what each supports, the `docling` extra and why it can't be combined
+- [x] 2.1 README: engines and what each supports, the `docling` extra and why it can't be combined
   with Paddle, model caching and offline use, the GPU worst case per capped page (D6), that Docling
   needs an NVIDIA GPU on Linux (D8), where the model weights are cached and how to delete them, and
   the new options. Replace the "two extras" sentence in "depend on scanscribe from another uv
