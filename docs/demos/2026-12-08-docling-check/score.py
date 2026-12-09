@@ -4,16 +4,25 @@
     uv run python docs/demos/2026-12-08-docling-check/score.py json <truth.json> <output.json>
 
 Text mode reads page-marked text (`--- Page N ---`), from either engine, and measures per page and
-for the whole set: WER, CER, the inserted-word rate (R14, R15, R19) and the longest run of one line
-repeated in a row (R20). JSON mode reads the JSON export (schema_version 1, notes.md#d2) and
-measures R16's structure scores. It prints counts and rates only, never text, so it is safe on
-the local set.
+for the whole set: WER, CER (R14, R19), the inserted-word rate (R15) and repeats (R20). JSON mode
+reads the JSON export (schema_version 1, notes.md#d2) and measures R16's structure scores, plus
+the pages flagged `truncated` or `decode_error`. It prints counts and rates only, never text, so
+it is safe on the local set.
 
 Words are runs of letters or runs of digits, after Unicode NFKC (so `²` is `2`), with LaTeX Greek
 letters read as their symbols and other LaTeX commands dropped. Case counts; punctuation and math
 symbols don't. So LaTeX `mc^{2}`, a drawn `mc²` and plain `mc2` all give the words `mc 2`. CER is
 measured on those words joined by single spaces. A page's truth text is its blocks' texts in
 reading order. Every rate is for this one set; nothing is pooled across sets.
+
+Inserted words (R15) are output words with no counterpart in the ground truth: a page's output
+words left over after taking away, one for one, the words of that page's truth, plus every word on
+an output page the truth doesn't have. An invented word that replaces a real one counts; words
+moved to another place on the same page don't. A page marker that appears twice adds its second
+text to the same page, so a duplicated page counts as inserted words.
+
+A page loops (R20) when one line, or one run of 3 to 20 words, repeats more than twice in a row.
+Docling's text output puts a whole paragraph on one line, so the word runs catch a loop inside it.
 """
 
 from __future__ import annotations
@@ -23,6 +32,7 @@ import json
 import re
 import sys
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -105,6 +115,24 @@ def longest_repeat(text: str) -> int:
     return best
 
 
+def longest_phrase_repeat(text: str, shortest: int = 3, longest: int = 20) -> int:
+    """The longest run of one sequence of `shortest` to `longest` words repeated back to back."""
+    w = words(text)
+    best = 1 if w else 0
+    for n in range(shortest, longest + 1):
+        for i in range(len(w) - 2 * n + 1):
+            reps, j = 1, i + n
+            while w[j : j + n] == w[i : i + n]:
+                reps, j = reps + 1, j + n
+            best = max(best, reps)
+    return best
+
+
+def inserted(expected: list[str], got: list[str]) -> int:
+    """Output words left after removing the truth's words one for one (R15)."""
+    return sum((Counter(got) - Counter(expected)).values())
+
+
 def truth_pages(truth: dict[str, Any]) -> dict[int, dict[str, Any]]:
     return {page["number"]: page for page in truth["pages"]}
 
@@ -118,7 +146,8 @@ def split_text_output(text: str) -> dict[int, str]:
     pages: dict[int, str] = {}
     for mark, after in zip(marks, [*marks[1:], None], strict=True):
         end = after.start() if after is not None else len(text)
-        pages[int(mark.group(1))] = text[mark.end() : end].strip("\n")
+        number, body = int(mark.group(1)), text[mark.end() : end].strip("\n")
+        pages[number] = f"{pages[number]}\n{body}" if number in pages else body
     return pages
 
 
@@ -130,14 +159,15 @@ def score_text(truth: dict[str, Any], output: str) -> dict[str, Any]:
     found = split_text_output(output)
     rows = []
     word_edits, char_edits = Edits(), Edits()
-    truth_words = truth_chars = out_words = 0
+    truth_words = truth_chars = out_words = inserted_words = 0
     looping_pages = 0
     for number, page in sorted(truth_pages(truth).items()):
         expected = page_text(page)
         got = found.get(number, "")
         w = align(words(expected), words(got))
         c = align(chars(expected), chars(got))
-        repeat = longest_repeat(got)
+        repeat = max(longest_repeat(got), longest_phrase_repeat(got))
+        extra = inserted(words(expected), words(got))
         rows.append(
             {
                 "page": number,
@@ -146,6 +176,7 @@ def score_text(truth: dict[str, Any], output: str) -> dict[str, Any]:
                 "subs": w.subs,
                 "dels": w.dels,
                 "ins": w.ins,
+                "inserted": extra,
                 "wer": rate(w.total, len(words(expected))),
                 "cer": rate(c.total, len(chars(expected))),
                 "longest_repeat": repeat,
@@ -158,7 +189,12 @@ def score_text(truth: dict[str, Any], output: str) -> dict[str, Any]:
         truth_words += len(words(expected))
         truth_chars += len(chars(expected))
         out_words += len(words(got))
+        inserted_words += extra
         looping_pages += repeat > 2
+    extra_pages = sorted(set(found) - set(truth_pages(truth)))
+    for number in extra_pages:
+        out_words += len(words(found[number]))
+        inserted_words += len(words(found[number]))
     return {
         "pages": rows,
         "words": truth_words,
@@ -166,9 +202,10 @@ def score_text(truth: dict[str, Any], output: str) -> dict[str, Any]:
         "word_edits": word_edits,
         "wer": word_edits.total / truth_words if truth_words else 0.0,
         "cer": char_edits.total / truth_chars if truth_chars else 0.0,
-        "inserted_rate": word_edits.ins / out_words if out_words else 0.0,
+        "inserted_words": inserted_words,
+        "inserted_rate": inserted_words / out_words if out_words else 0.0,
         "looping_pages": looping_pages,
-        "extra_pages": sorted(set(found) - set(truth_pages(truth))),
+        "extra_pages": extra_pages,
     }
 
 
@@ -231,14 +268,13 @@ def score_json(truth: dict[str, Any], output: dict[str, Any]) -> dict[str, Any]:
                 best = max(best, hits)
             cells_ok += best
 
-        out_foot = [w for x in blocks if x["kind"] == "footnote" for w in words(x["text"])]
+        pool = [w for x in blocks if x["kind"] == "footnote" for w in words(x["text"])]
         body = [x for x in blocks if x["kind"] in ("paragraph", "list_item")]
         for b in expected:
             if b["kind"] != "footnote":
                 continue
             want_words = words(b["text"])
             foot_words += len(want_words)
-            pool = list(out_foot)
             for w in want_words:
                 if w in pool:
                     pool.remove(w)
@@ -250,9 +286,15 @@ def score_json(truth: dict[str, Any], output: dict[str, Any]) -> dict[str, Any]:
                     foot_inside += 1
                     break
 
-        want_eq = sum(1 for b in expected if b["kind"] == "equation")
-        equations += want_eq
-        eq_ok += min(want_eq, sum(1 for x in blocks if x["kind"] == "equation"))
+        out_eq = [x for x in blocks if x["kind"] == "equation"]
+        for b in expected:
+            if b["kind"] != "equation":
+                continue
+            equations += 1
+            m = best_match(b["text"], out_eq)
+            if m is not None:
+                out_eq.remove(m)
+                eq_ok += 1
 
     return {
         "reading_order": (order_ok, order_pages),
@@ -263,25 +305,28 @@ def score_json(truth: dict[str, Any], output: dict[str, Any]) -> dict[str, Any]:
         "footnotes_in_body": foot_inside,
         "equations": (eq_ok, equations),
         "truncated_pages": sum(1 for p in output["pages"] if p.get("truncated")),
+        "decode_error_pages": sum(1 for p in output["pages"] if p.get("decode_error")),
     }
 
 
 def print_text(result: dict[str, Any]) -> None:
     print(
-        "| Page | Words | Output words | Sub | Del | Ins | WER | CER | Longest repeat | Missing |"
+        "| Page | Words | Output words | Sub | Del | Ins | Inserted | WER | CER | Longest repeat "
+        "| Missing |"
     )
-    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for r in result["pages"]:
         print(
             f"| {r['page']} | {r['words']} | {r['out_words']} | {r['subs']} | {r['dels']} | "
-            f"{r['ins']} | {r['wer']} | {r['cer']} | {r['longest_repeat']} | {r['missing']} |"
+            f"{r['ins']} | {r['inserted']} | {r['wer']} | {r['cer']} | {r['longest_repeat']} | "
+            f"{r['missing']} |"
         )
     e = result["word_edits"]
     print(
         f"\nSet: {result['words']} words; WER {result['wer']:.2%} (S {e.subs}, D {e.dels}, "
-        f"I {e.ins}); CER {result['cer']:.2%}; inserted words {e.ins} of {result['out_words']} "
-        f"output words ({result['inserted_rate']:.2%}); pages with a line repeated more than "
-        f"twice: {result['looping_pages']}; extra output pages: {result['extra_pages'] or 'none'}"
+        f"I {e.ins}); CER {result['cer']:.2%}; inserted words {result['inserted_words']} of "
+        f"{result['out_words']} output words ({result['inserted_rate']:.2%}); looping pages: "
+        f"{result['looping_pages']}; extra output pages: {result['extra_pages'] or 'none'}"
     )
 
 
@@ -301,7 +346,8 @@ def print_json(result: dict[str, Any]) -> None:
     print(
         f"\nHeadings also at the truth's level (not scored): {levels_ok} of {levels}; "
         f"footnotes merged into a body block: {result['footnotes_in_body']}; "
-        f"truncated pages: {result['truncated_pages']}"
+        f"truncated pages: {result['truncated_pages']}; "
+        f"undecodable pages: {result['decode_error_pages']}"
     )
 
 
