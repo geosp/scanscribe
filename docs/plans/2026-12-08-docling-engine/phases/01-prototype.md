@@ -58,10 +58,10 @@ findings change goes back into the plan through `update`.
   densest page's token count and the GPU time for a page that hits the cap (D6), and whether
   batching 2 to 4 pages reaches 1.5× the warm rate (D6). Verify: numbers in the demo README with
   the device for each.
-- [ ] 3.2 If a Docling release supports this model, run its `DocumentConverter` VLM pipeline on the
+- [x] 3.2 If a Docling release supports this model, run its `DocumentConverter` VLM pipeline on the
   same set and compare (notes.md#d4); otherwise record the Docling version checked. Verify:
   comparison table, or the version and the reason, in the demo README.
-- [ ] 3.3 Confirm offline operation: a cached run with `HF_HUB_OFFLINE=1` and the network
+- [x] 3.3 Confirm offline operation: a cached run with `HF_HUB_OFFLINE=1` and the network
   disabled (R12), and the error from an empty cache (R21). Verify: commands and results recorded. If
   any R17 limit on the local chapter or the D4 comparison fails, stop and propose `update` before
   phase 02.

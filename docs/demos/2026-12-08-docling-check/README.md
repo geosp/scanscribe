@@ -73,3 +73,63 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 - **Folder and PDF differ in 4 lines**, because the PDF is rendered again at 200 DPI.
 - **Where Paddle loses words:** pages 1, 2 and 7 to 12 read with 0% WER. Every error is on the two-column pages 3 to 6 (54% to 79% WER per page), where one-column reading interleaves the lines of both columns. This is the problem the plan's Why describes.
 - Cold load is measured to page 1's progress line, so any set-up Paddle does on its first page counts toward the warm part of the run.
+
+## Task 3.1: the model, run through Transformers
+
+[prototype.py](prototype.py) runs the model at the pinned revision (`5c755096…`) the way D4 describes: scanscribe's `open_source` (check-first, 200 DPI), the density router, greedy generation capped at 8,192 new tokens, and `docling-core`'s `DocLangDocDeserializer`. It writes the frozen text and JSON shapes and prints scanscribe's progress lines, so `measure.py` times it. It ran in a throwaway environment (Python 3.12.12, `torch` 2.15.0 with CUDA 13.2, `transformers` 5.27.0, `docling-core` 2.110.0, scanscribe's base install), never in `uv.lock`.
+
+**GPU only.** Docling is GPU-only by the owner's choice (plan D8, R22), so there is no CPU run. A CPU run started before that decision was stopped and its partial numbers are not reported.
+
+### Accuracy on the self-made set (GPU)
+
+| Run | WER | CER | Inserted words | Pages repeating a line > 2× | Reading order (two-column) | Headings, right level | Table cells | Footnote words | Equations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Docling, PNG folder | 0.39% | 0.08% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
+| Docling, PDF | 0.46% | 0.09% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
+| Paddle baseline, PNG folder | 30.21% | 26.16% | 165 of 1,291 (12.78%) | 0 | - | - | - | - | - |
+
+- **Text:** 4 or 5 substituted words and 1 inserted word in 1,291. Every two-column page is in the right order, where Paddle reads across the columns.
+- **Structure:** tables, footnotes (none merged into the body) and equations (LaTeX) are all right.
+- **Headings:** every heading comes out as `section_header` level 1, so the six level 2 headings score wrong (8 of 14). R16 asks for 90%. Page headers and footers come through, in Docling's furniture layer.
+- **Truncation:** no page reached the cap; the densest page used 269 new tokens of 8,192.
+
+### Speed and memory (GPU, PNG folder, 12 pages)
+
+| Batch | Wall s | Cold load s | Pages/s after load | Peak RAM GiB | Peak VRAM GiB | Output vs batch 1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 38.6 | 4.8 | 0.36 | 2.30 | 1.95 | - |
+| 2 | 26.1 | 4.7 | 0.56 | 2.49 | 2.60 | identical |
+| 4 | 20.1 | 4.8 | 0.78 | 2.81 | 4.29 | identical |
+
+- Pages/s after load is 12 pages over (wall − cold load); with batches the progress lines arrive in groups, so `measure.py`'s per-line warm rate isn't comparable.
+- Generation runs at about 80 tokens/s, 1.7 to 3.2 s per page; it is 30 of the 39 seconds at batch 1. The rest is load, rendering and the router's extra vision pass per page.
+- **R17's warm rate (≥ 0.5 pages/s) fails at batch 1 (0.36)** and passes at batch 2 (0.56) and 4 (0.78). Batch 4 gives 2.2× the warm rate at 4.3 GB of VRAM, which meets D6's bar for adopting batching (≥ 1.5× within R17's 8 GB). Adopting it needs a plan update.
+- Cold load (4.8 s) and VRAM (≤ 4.3 GB) are well within R17's 60 s and 8 GB.
+- **Worst case (D6):** a page forced to run to the cap (`--force-cap`) took **88.7 s** on the GPU for 8,192 tokens. Its cut-off output didn't decode (`Invalid DocLang XML`), so the page came out `truncated` with no blocks, and the run went on: the R11 fallback works.
+- **Not run yet:** the local chapter (R17 is defined on it), because it isn't on this machine.
+
+## Task 3.2: Docling's own converter
+
+`docling` 2.157.0 ships the `granite_docling_v2_500m` VLM preset (the model card's note that it doesn't is out of date). Run on `pages.pdf` in its own environment:
+
+```bash
+docling convert set/pages.pdf --pipeline vlm --vlm-model granite_docling_v2_500m --device cuda --to json --output out/
+python converter.py out/pages.json 12 --text conv.txt --json conv.json
+```
+
+It loaded `revision=main`, which resolved to the same commit we pin. [converter.py](converter.py) maps its items to blocks exactly as `prototype.py` does.
+
+| Path | WER | Reading order | Headings | Table cells | Footnote words | Equations | Wall s (12 pages, with load) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Converter, PDF | 0.46% | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 | 30.1 |
+| Prototype, PDF | 0.46% | 4 / 4 | 8 / 14 | 40 / 40 | 38 / 38 | 6 / 6 | 38.8 |
+
+The two text outputs are byte-identical. The converter is not better by D4's threshold (1 pp WER or 5 pp on an R16 measure), so D4 stands: calling the model per page keeps check-first, progress and cancellation. The converter's exit printed a harmless `AttributeError` from its own `__del__`.
+
+## Task 3.3: offline operation
+
+| Case | Command | Result |
+| --- | --- | --- |
+| Cached model, `HF_HUB_OFFLINE=1`, network cut (`unshare -rn`) | `prototype.py set/pages.pdf --device cuda` | exit 0; output byte-identical to the online run (R12) |
+| Cached model, network cut, `HF_HUB_OFFLINE` unset | same, one page | exit 0: with a commit-pinned revision, Transformers falls back to the cache |
+| Empty cache (`HF_HOME` empty), `HF_HUB_OFFLINE=1` | same, one page | exit 1, `OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.` Phase 02 maps this to R21's one line |
