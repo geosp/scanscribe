@@ -176,3 +176,4 @@ CI run on commit `d3937ca`: every job passed except `licenses` and `links` (and 
   - No vulnerable package at severity high or above.
   - The owner decides the allowlist (issue #1) before this merges.
 - **`links` failed** on one link inside a verbatim reviewer report, `docs/reviews/2026-12-08-docling-engine/raw/impl-review-phase-01-round-01-contract.md`, which quotes this README's `set/pages.pdf` link; from `raw/` it resolves to a file that doesn't exist. Raw reports are kept unchanged.
+- **Owner's decision (2026-12-08, issue #1):** allow NVIDIA's CUDA packages, `torch` and `regex` by name (`allow-dependencies-licenses` in `.github/workflows/ci.yml`), leaving the license allowlist unchanged, and skip `docs/reviews/*/raw/` in the link check. On commit `52719a6` every CI job passes, `ci-ok` included.
