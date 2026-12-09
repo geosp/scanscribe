@@ -24,6 +24,8 @@ out/
 *.bmp
 *.webp
 !tests/fixtures/**
+# The self-made benchmark set (generated, no book material).
+!docs/demos/2026-12-08-docling-check/set/**
 
 # Secrets and local environment
 .env
