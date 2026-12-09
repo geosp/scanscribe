@@ -140,3 +140,11 @@ Fixes applied as proposed by the owner, 2026-12-08. Each scorer fix was checked 
 its check_score case then fails. Every reviewer completed and no Blocker or Major is open:
 `impl_review` is `passed`. F87 changes R20's wording, so the plan and phase 04 are back to
 `design_review: changes-requested`.
+
+## 2026-12-08 · design-review waived · plan and phase 04 (R20 change)
+The phase 01 impl review fix F87 made R20 stricter: a run of 3 to 20 words repeated more than twice in
+a row now also counts as looping. The owner waived a new design review: "R20 only got stricter, at the
+owner's request". Overrode: `design_review: changes-requested` on the plan and phase 04.
+
+## 2026-12-08 · done · phase 01
+Gate passed. Repository checks before closing: `uv sync --locked`, ruff, ruff format, mypy, pytest (175 passed), `sync_agents.py --check`, `check_score.py` (41 of 41). The phase changes no package code, so no manual OCR check is due; its GPU runs (`gpu:0`) are in the demo README.

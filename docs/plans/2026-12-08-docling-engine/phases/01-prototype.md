@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: Prototype and benchmark kit
-status: impl-reviewed
+status: done
 branch: docs/19-docling-engine-plan
 base: 08963f7fcbba9f68867361dba34449de69f4fbb4
 delivers: []
