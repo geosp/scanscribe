@@ -17,7 +17,8 @@ dependencies = [
 scanscribe = "scanscribe.cli:main"
 
 [project.optional-dependencies]
-# Install exactly one OCR engine build: `uv sync --extra gpu` or `uv sync --extra cpu`.
+# Install exactly one engine build: `uv sync --extra gpu`, `uv sync --extra cpu` or, for Granite
+# Docling on an NVIDIA GPU under Linux, `uv sync --extra docling` (plan D5).
 cpu = [
     "paddleocr>=3.7.0",
     "paddlepaddle>=3.3.1",
@@ -25,6 +26,12 @@ cpu = [
 gpu = [
     "paddleocr>=3.7.0",
     "paddlepaddle-gpu>=3.3.1",
+]
+docling = [
+    "docling-core>=2.110.0,<3",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+    "transformers>=5.27.0,<6",
 ]
 
 [dependency-groups]
@@ -41,7 +48,7 @@ build-backend = "uv_build"
 
 [tool.uv]
 conflicts = [
-    [{ extra = "cpu" }, { extra = "gpu" }],
+    [{ extra = "cpu" }, { extra = "gpu" }, { extra = "docling" }],
 ]
 
 [[tool.uv.index]]
@@ -73,6 +80,20 @@ ignore_missing_imports = true
 # Paddle is installed only with an extra; CI type-checks the base install.
 [[tool.mypy.overrides]]
 module = ["paddle", "paddle.*", "paddleocr", "paddleocr.*"]
+ignore_missing_imports = true
+
+# The Docling stack is installed only with the `docling` extra (plan D5).
+[[tool.mypy.overrides]]
+module = [
+    "torch",
+    "torch.*",
+    "torchvision",
+    "torchvision.*",
+    "transformers",
+    "transformers.*",
+    "docling_core",
+    "docling_core.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
