@@ -193,7 +193,9 @@ jobs:
       # NVIDIA's CUDA runtime packages (the `gpu` extra's CUDA 12 set and the
       # `docling` extra's CUDA 13 set, via PyTorch) are under NVIDIA's proprietary
       # license; the owner allowed them by name, not the license itself (issue #1,
-      # 2026-12-08). A new NVIDIA package needs its own entry. Still open (issue #1):
+      # 2026-12-08). So are torch (adds BSL-1.0 and Apache-2.0 WITH LLVM-exception)
+      # and regex (Apache-2.0 AND CNRI-Python), both permissive. A new such package
+      # needs its own entry. Still open (issue #1):
       # pypdfium2 bundles data files under CC-BY-4.0.
       - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
@@ -203,6 +205,7 @@ jobs:
             Apache-2.0, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, PSF-2.0, Python-2.0,
             MPL-2.0, Unlicense, 0BSD, CC0-1.0, Zlib, MIT-CMU
           allow-dependencies-licenses: >-
+            pkg:pypi/torch, pkg:pypi/regex,
             pkg:pypi/cuda-bindings, pkg:pypi/cuda-pathfinder, pkg:pypi/cuda-toolkit,
             pkg:pypi/nvidia-cublas, pkg:pypi/nvidia-cublas-cu12, pkg:pypi/nvidia-cuda-cccl,
             pkg:pypi/nvidia-cuda-cccl-cu12, pkg:pypi/nvidia-cuda-cupti,
