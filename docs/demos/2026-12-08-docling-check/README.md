@@ -192,3 +192,70 @@ scanscribe in/panorama-sample.pdf -o out/panorama-sample-docling.txt --engine do
 - **Structure in text:** running headers and page numbers come out as their own lines, and the footnote sits at the page's end, with its superscript reference dropped from the body. The quoted poem keeps one line per verse. Every paragraph is one line.
 - **Tables in text:** cells are joined by spaces (D2), so in plain text column boundaries can't be told apart; phase 03's Markdown export keeps them. The sideways table was turned upright and read row by row in the right order. One cell's last line moved into the cell beside it.
 - **Italics:** the model wraps an italic title in Markdown asterisks inside the paragraph's text (2 places). `docling-core` passes that through as item text, so the text format shows `*…*`. Left as is; noted for phase 03 and 04.
+
+## Phase 04: evaluation and release
+
+Run by the coding agent on 2026-12-09 at `1757e34`, same machine as above, on `gpu:0` (RTX 3060 12 GB, otherwise idle at 26 MiB) unless a row says `cpu`. Each engine ran in its own environment: `uv sync --locked --extra gpu`, `--extra cpu` and `--extra docling`, each in a separate `UV_PROJECT_ENVIRONMENT`. Docling used its defaults (batches of 4), with the model already in the Hugging Face cache.
+
+### Task 1.2: the self-made set (12 pages, 1,291 words)
+
+```bash
+measure.py -- <env>/bin/scanscribe set [-o …]                                      # Paddle
+measure.py -- <env>/bin/scanscribe set --engine docling --format text|json -o …   # Docling
+score.py text|json set/truth.json <output>
+```
+
+Accuracy (`score.py`):
+
+| Engine | Input | Device | WER | CER | Inserted words | Looping pages |
+| --- | --- | --- | --- | --- | --- | --- |
+| Docling | folder | `gpu:0` | 0.39% | 0.08% | 5 of 1,292 (0.39%) | 0 |
+| Docling | PDF | `gpu:0` | 0.46% | 0.09% | 6 of 1,292 (0.46%) | 0 |
+| Paddle `gpu` | folder | `gpu:0` | 30.21% | 26.16% | 0 of 1,291 (0.00%) | 0 |
+| Paddle `gpu` | PDF | `gpu:0` | 30.52% | 26.20% | 3 of 1,288 (0.23%) | 0 |
+
+Structure (`score.py json` on Docling's `--format json`), the same for folder and PDF:
+
+| Measure (R16) | Folder | PDF |
+| --- | --- | --- |
+| Two-column pages in reading order | 4 / 4 | 4 / 4 |
+| Headings as heading blocks | 14 / 14 | 14 / 14 |
+| Table cells right | 40 / 40 | 40 / 40 |
+| Footnote words in footnote blocks | 38 / 38 | 38 / 38 |
+| Equations as equation blocks | 6 / 6 | 6 / 6 |
+
+No page was `truncated` or undecodable; no footnote merged into a body block; 8 of 14 headings also match the truth's level (not scored, R8).
+
+Speed and memory (`measure.py`):
+
+| Engine | Input | Format | Device | Wall s | Cold load s | Warm pages/s | Peak RAM GiB | Peak VRAM GiB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Docling | folder | text | `gpu:0` | 24.2 | 8.7 | 0.77 | 2.85 | 4.29 |
+| Docling | folder | json | `gpu:0` | 20.3 | 5.0 | 0.78 | 2.83 | 4.29 |
+| Docling | PDF | text | `gpu:0` | 20.4 | 4.7 | 0.76 | 2.94 | 4.29 |
+| Docling | PDF | json | `gpu:0` | 20.6 | 4.9 | 0.76 | 2.94 | 4.29 |
+| Paddle `gpu` | folder | text | `gpu:0` | 9.2 | 4.5 | 2.55 | 2.05 | 2.31 |
+| Paddle `gpu` | PDF | text | `gpu:0` | 7.4 | 2.0 | 2.22 | 1.98 | 3.85 |
+| Paddle `cpu` | folder | text | `cpu` | 229.2 | 3.8 | 0.05 | 2.45 | 0.00 |
+| Paddle `cpu` | PDF | text | `cpu` | 319.5 | 1.4 | 0.04 | 3.82 | 0.00 |
+
+- Docling's text and structure scores are the same as phase 01's prototype on this set; scanscribe's own Docling engine reproduces them.
+- Docling's first run had the slowest cold load (8.7 s), the only run after the environment was built; the rest took 4.7 to 5.0 s.
+- **Local set and the 9-page English chapter:** not yet run. They wait for the owner's ground truth (task 1.1).
+
+### Task 2.2: the base install pulls no engine and no weights
+
+In a fresh clone at `1757e34`: `uv sync --locked` (no extra), then `uv run pytest` under `unshare -rn` (no network) with `HF_HOME` set to an empty folder.
+
+- `paddle`, `paddleocr`, `torch`, `transformers` and `docling_core` are not importable in that environment.
+- **305 passed, 11 skipped** with no network, and the `HF_HOME` folder stayed empty. 6 skips are the opt-in `model` tests. The other 5 are permission tests that skip under root, which `unshare -rn` maps the user to; run as the normal user with the network up, the suite gives 310 passed, 6 skipped.
+- CI's three `uv sync` steps in `.github/workflows/ci.yml` pass no `--extra`.
+
+### Task 2.3: Paddle unchanged (R1)
+
+Each Paddle extra on `set/` and `set/pages.pdf`, compared with `cmp` against [baseline/](baseline/):
+
+| Extra | Device | Folder | PDF |
+| --- | --- | --- | --- |
+| `gpu` | `gpu:0` | byte-identical | byte-identical |
+| `cpu` | `cpu` | byte-identical | byte-identical |

@@ -38,9 +38,9 @@ prepared and ADR-0004 settled.
 - [ ] 2.1 If all pass, mark Docling as supported in the README and bring its names under semver
   (D9), with a decision-log line. If any fail, keep it experimental, record the findings, and
   propose an `update`. Verify: README states the status and links the results.
-- [ ] 2.2 Confirm the base install and CI pull no model weights and no engine extra. Verify: a
+- [x] 2.2 Confirm the base install and CI pull no model weights and no engine extra. Verify: a
   clean `uv sync --locked`, then `uv run pytest` with the network blocked, passes.
-- [ ] 2.3 Confirm both Paddle extras install and run unchanged (R1). Verify: `--extra gpu` and
+- [x] 2.3 Confirm both Paddle extras install and run unchanged (R1). Verify: `--extra gpu` and
   `--extra cpu` runs on the self-made set are each byte-identical to that extra's phase 01
   baseline.
 - [ ] 2.4 Finish ADR-0004 (drafted in phase 02), which supersedes ADR-0001 and amends ADR-0002,
