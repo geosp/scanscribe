@@ -272,7 +272,8 @@ ADR-0001 (D11). Rejected alternatives: notes.md#d1
 `DocumentResult(engine, model_revision, pages)`, `PageResult(number, blocks, truncated,
 decode_error, markdown, html)`, `Block(kind, text, order, level, rows, bbox)` and `BBox` are frozen
 dataclasses in the base install. Fields an engine can't fill stay `None`, and a heading level is
-kept as the engine gives it (R8). A block's page number comes from its `PageResult` (R7). Rejected:
+kept as the engine gives it (R8). `markdown` and `html` cover page headers and footers, as the
+blocks do, and `html` is a body fragment. A block's page number comes from its `PageResult` (R7). Rejected:
 exposing `docling_core`'s `DoclingDocument` (ties the public API to an upstream schema and puts that
 package in the base install). Details: notes.md#d2
 
@@ -438,7 +439,7 @@ None.
 | --- | --- | --- | --- | --- |
 | 01 | Prototype and benchmark kit | (evidence for D4, D6, D7, R17) | done | 9/9 |
 | 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | done | 12/12 |
-| 03 | Structured exports and docs | R5–R8 | in-progress | 0/7 |
+| 03 | Structured exports and docs | R5–R8 | in-progress | 0/8 |
 | 04 | Evaluation and release | R14–R17, R19, R20 | approved | 0/9 |
 
 ## Decision log
@@ -465,3 +466,7 @@ None.
 - 2026-12-08 · phase 02 impl review (F111, F117) · D8: `--device gpu` means `gpu:0`, and any name
   but `gpu` or `gpu:N` is a usage error. D1: `extract_source` refuses a `batch_size` below 1 and
   results that don't match the pages asked for.
+- 2026-12-08 · phase 03 before task 1.1 · The adapter never filled `markdown` and `html`: new task
+  1.1 renders them with docling-core, page headers and footers included, `html` as a body
+  fragment, and a render failure is a `decode_error` (D2, notes.md#d2). A page without them exports
+  as its page marker only (R8). Owner's choice: phase 03 stays approved without a new design review.

@@ -22,17 +22,24 @@ downstream tools.
 
 ### 1. Exports
 
-- [ ] 1.1 Extend `export_document` in `output.py` with markdown, json and html (D3), using each
+- [ ] 1.1 Fill each page's `markdown` and `html` in the Docling adapter: render the decoded page
+  with docling-core, page headers and footers included, and keep only the fragment inside
+  `<body>` for `html` (D2, notes.md#d2). A render failure makes the page a `decode_error`, as any
+  error reading the decoded page does. Verify: fake-Docling tests that both strings reach the
+  page's `PageResult` and that a render failure is a `decode_error`.
+- [ ] 1.2 Extend `export_document` in `output.py` with markdown, json and html (D3), using each
   page's `markdown` and `html` from `docling-core` and page markers between pages (R7, syntax in
   notes.md#d2). JSON follows the shape frozen in phase 01 (notes.md#d2), with each block's page
-  number. Verify: golden tests on fake results, including a paragraphs-only page that gains no
+  number. A page whose `markdown` or `html` is `None` exports as its page marker only (R8).
+  Verify: golden tests on fake results, including a paragraphs-only page that gains no
   structure (R8); a test, skipped without `docling-core`, that decodes a hand-written
-  paragraphs-only DocLang page with the real `docling-core` and checks its Markdown and HTML gain no
-  heading, table or box (R8), run once in a `docling` environment.
-- [ ] 1.2 Add `--format`, the R5 check and suffix-by-format output names (R6). The existing output
+  paragraphs-only DocLang page through the adapter's `decode` with the real `docling-core` and
+  checks its Markdown and HTML gain no heading, table or box (R8), run once in a `docling`
+  environment.
+- [ ] 1.3 Add `--format`, the R5 check and suffix-by-format output names (R6). The existing output
   path checks apply unchanged. Extend the CLI-vs-library test (phase 02, 4.2) to every format.
   Verify: tests for R5, R6 and an output that would land inside a folder input.
-- [ ] 1.3 Confirm `score.py` reads the exporter's JSON unchanged. Verify: it scores one fake
+- [ ] 1.4 Confirm `score.py` reads the exporter's JSON unchanged. Verify: it scores one fake
   export.
 
 ### 2. Documentation
