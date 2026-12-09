@@ -53,8 +53,8 @@ The 14 colour pages of [2026-11-16-ocr-check/make_pages.py](../2026-11-16-ocr-ch
 
 | Run | Wall s | 2026-11-16 | Difference | Cold load s | Warm pages/s | Peak RAM GiB | Peak VRAM GiB | Words correct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 6.6 | 5.7 | +16% | 3.6 | 5.70 | 2.08 | 1.02 | 868 / 868 |
-| 2 | 4.6 | 5.7 | −19% | 1.9 | 5.89 | 1.80 | 1.02 | 868 / 868 |
+| 1 | 6.6 | 5.7 | +16% | 3.6 | 4.67 | 2.08 | 1.02 | 868 / 868 |
+| 2 | 4.6 | 5.7 | −19% | 1.9 | 5.19 | 1.80 | 1.02 | 868 / 868 |
 
 Both runs are within 20% of the 2026-11-16 figure. The 9-page English chapter comparison (14.4 s) moves to phase 04: that chapter isn't on this machine.
 
@@ -64,8 +64,8 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 
 | Extra | Input | Device | Wall s | Cold load s | Warm pages/s | Peak RAM GiB | Peak VRAM GiB | WER | CER | Inserted words |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gpu` | folder | `gpu:0` | 6.3 | 2.1 | 3.12 | 2.02 | 2.31 | 30.21% | 26.16% | 12.78% |
-| `gpu` | PDF | `gpu:0` | 7.4 | 2.0 | 2.37 | 1.88 | 3.85 | 30.52% | 26.20% | 12.81% |
+| `gpu` | folder | `gpu:0` | 6.3 | 2.1 | 2.86 | 2.02 | 2.31 | 30.21% | 26.16% | 12.78% |
+| `gpu` | PDF | `gpu:0` | 7.4 | 2.0 | 2.22 | 1.88 | 3.85 | 30.52% | 26.20% | 12.81% |
 | `cpu` | folder | `cpu` | 227.0 | 1.5 | 0.05 | 2.47 | 0.00 | 30.21% | 26.16% | 12.78% |
 | `cpu` | PDF | `cpu` | 320.2 | 1.5 | 0.04 | 3.83 | 0.00 | 30.52% | 26.20% | 12.81% |
 
@@ -73,6 +73,7 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 - **Folder and PDF differ in 4 lines**, because the PDF is rendered again at 200 DPI.
 - **Where Paddle loses words:** pages 1, 2 and 7 to 12 read with 0% WER. Every error is on the two-column pages 3 to 6 (54% to 79% WER per page), where one-column reading interleaves the lines of both columns. This is the problem the plan's Why describes.
 - Cold load is measured to page 1's progress line, so any set-up Paddle does on its first page counts toward the warm part of the run.
+- Warm pages/s in this table and in task 2.4's are N pages over (wall − cold load), recomputed from the recorded wall and cold-load times when `measure.py` adopted that definition (design review round 3, F61). The first runs used pages 2 to N from page 2's line.
 
 ## Task 3.1: the model, run through Transformers
 
@@ -101,7 +102,7 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 | 2 | 26.1 | 4.7 | 0.56 | 2.49 | 2.60 | identical |
 | 4 | 20.1 | 4.8 | 0.78 | 2.81 | 4.29 | identical |
 
-- Pages/s after load is 12 pages over (wall − cold load); with batches the progress lines arrive in groups, so `measure.py`'s per-line warm rate isn't comparable.
+- Pages/s after load is 12 pages over (wall − cold load), the warm rate `measure.py` now reports; with batches the progress lines arrive in groups.
 - Generation runs at about 80 tokens/s, 1.7 to 3.2 s per page; it is 30 of the 39 seconds at batch 1. The rest is load, rendering and the router's extra vision pass per page.
 - **R17's warm rate (≥ 0.5 pages/s) fails at batch 1 (0.36)** and passes at batch 2 (0.56) and 4 (0.78). Batch 4 gives 2.2× the warm rate at 4.3 GB of VRAM, which meets D6's bar for adopting batching (≥ 1.5× within R17's 8 GB). The owner adopted batches of 4 (plan D6, 2026-12-08).
 - Cold load (4.8 s) and VRAM (≤ 4.3 GB) are well within R17's 60 s and 8 GB.

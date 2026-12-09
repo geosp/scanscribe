@@ -78,27 +78,30 @@ Reviewers: fresh reader ✅ · codebase fit ✅ · zoom out ✅ (commit aee415b,
 
 | ID | Sev | Lens | Finding | Resolution |
 | --- | --- | --- | --- | --- |
-| F60 | Blocker | codebase fit, zoom out | D1's per-page `read_page` and D3's per-page `extract_source` loop cannot express D6's batches of 4 grouped by route; order, `on_page` timing and a failure on page 2 of a batch are undefined (D1, D3, D6, R2, R10, R13) | open |
-| F61 | Major | all three | Warm rate defined inconsistently (R17, Terms, notes); `measure.py` times "Processing page" gaps, which batching makes meaningless | open |
-| F62 | Major | codebase fit | A decode failure that did not hit the token cap has no defined behavior (R11, D6) | open |
-| F63 | Major | codebase fit | R8 is tested only against fakes, never against the real docling-core renderer (R8, P03) | open |
-| F64 | Major | zoom out, fresh reader | Risks bullet on R17 still describes the old single-page rate and the local chapter in phase 01 | open |
-| F65 | Major | fresh reader | Summary omits batching, per-batch cancellation and ADR-0004 | open |
-| F66 | Major | fresh reader | R13 "cancellation as with Paddle" contradicts D6's per-batch cancellation | open |
-| F67 | Major | all three | Phases table and status stale: phase 01 shown as draft 0/9 | open |
-| F68 | Major | fresh reader | D7 and Assumptions lack phase 01's recorded results: revision hash, `trust_remote_code` not needed, Python 3.11 and 3.12 | open |
-| F69 | Major | fresh reader | R7 page markers not defined in plan.md | open |
-| F70 | Major | fresh reader | R14 does not say which Paddle baseline (gpu or cpu extra) | open |
-| F71 | Major | fresh reader | "Density router" and "route" not in Terms | open |
-| F72 | Nit | codebase fit | Open questions says "None" while D11 depends on the owner settling ADR-0004 in phase 04 | open |
-| F73 | Nit | codebase fit | AGENTS.md GPU-else-CPU rule and cli.py:34 description need updating for GPU-only Docling (P02 4.4) | open |
-| F74 | Nit | codebase fit | `NO_PADDLE_SCRIPT` leaked-module list should add torch, transformers, docling_core and `scanscribe.docling_engine` (P02 4.3) | open |
-| F75 | Nit | zoom out | R1 should name the CLI hint on a base install as its one exception | open |
-| F76 | Nit | zoom out | README.md:152 "two extras" sentence not in any task (P03 2.1) | open |
-| F77 | Nit | zoom out | Rollback omits ADR-0004 and the decision-log lines | open |
-| F78 | Nit | fresh reader | Minor undefined terms (DocLang, content layers, cap, gpu/cpu extras) | open |
-| F79 | Nit | fresh reader | D11 credits the third extra to D1; it is D5 | open |
-| F80 | Nit | fresh reader | Plan doesn't say heading levels are kept as the model gives them | open |
-| F81 | Nit | fresh reader | D3 doesn't say which block texts become text lines (headers, footers) | open |
-| F82 | Nit | fresh reader | Readability: D6 hard to parse; repeated facts | open |
-| F83 | Nit | fresh reader | Summary doesn't name the self-made measurement set | open |
+| F60 | Blocker | codebase fit, zoom out | D1's per-page `read_page` and D3's per-page `extract_source` loop cannot express D6's batches of 4 grouped by route; order, `on_page` timing and a failure on page 2 of a batch are undefined (D1, D3, D6, R2, R10, R13) | fixed: D1 (`read_pages`, `batch_size`), D3, D6, R13, Terms; phase 02 tasks 2.1, 2.2, 3.3 |
+| F61 | Major | all three | Warm rate defined inconsistently (R17, Terms, notes); `measure.py` times "Processing page" gaps, which batching makes meaningless | fixed: R17, notes#benchmark-kit, `measure.py` (all pages over wall − cold load); demo README rates recomputed |
+| F62 | Major | codebase fit | A decode failure that did not hit the token cap has no defined behavior (R11, D6) | fixed: new R23 (`decode_error`), D2, R18, notes#d2; phase 02 tasks 2.1, 2.2, 3.1, 4.1 |
+| F63 | Major | codebase fit | R8 is tested only against fakes, never against the real docling-core renderer (R8, P03) | fixed: R8 second scenario; phase 03 task 1.1 (real `docling-core` test) |
+| F64 | Major | zoom out, fresh reader | Risks bullet on R17 still describes the old single-page rate and the local chapter in phase 01 | fixed: Risks |
+| F65 | Major | fresh reader | Summary omits batching, per-batch cancellation and ADR-0004 | fixed: Summary |
+| F66 | Major | fresh reader | R13 "cancellation as with Paddle" contradicts D6's per-batch cancellation | fixed: R13 |
+| F67 | Major | all three | Phases table and status stale: phase 01 shown as draft 0/9 | fixed: Phases table |
+| F68 | Major | fresh reader | D7 and Assumptions lack phase 01's recorded results: revision hash, `trust_remote_code` not needed, Python 3.11 and 3.12 | fixed: D7, Assumptions |
+| F69 | Major | fresh reader | R7 page markers not defined in plan.md | fixed: R7 |
+| F70 | Major | fresh reader | R14 does not say which Paddle baseline (gpu or cpu extra) | fixed: R14 |
+| F71 | Major | fresh reader | "Density router" and "route" not in Terms | fixed: Terms (density router, route) |
+| F72 | Nit | codebase fit | Open questions says "None" while D11 depends on the owner settling ADR-0004 in phase 04 | contested: D11 records the owner's decision; nothing is left to ask |
+| F73 | Nit | codebase fit | AGENTS.md GPU-else-CPU rule and cli.py:34 description need updating for GPU-only Docling (P02 4.4) | fixed: phase 02 task 4.4 |
+| F74 | Nit | codebase fit | `NO_PADDLE_SCRIPT` leaked-module list should add torch, transformers, docling_core and `scanscribe.docling_engine` (P02 4.3) | fixed: phase 02 task 4.3 |
+| F75 | Nit | zoom out | R1 should name the CLI hint on a base install as its one exception | fixed: R1 |
+| F76 | Nit | zoom out | README.md:152 "two extras" sentence not in any task (P03 2.1) | fixed: phase 03 task 2.1 |
+| F77 | Nit | zoom out | Rollback omits ADR-0004 and the decision-log lines | fixed: Rollout & rollback |
+| F78 | Nit | fresh reader | Minor undefined terms (DocLang, content layers, cap, gpu/cpu extras) | fixed: Terms (density router, route); accepted: DocLang, cap and the extras are defined in Terms, D6 and D5 |
+| F79 | Nit | fresh reader | D11 credits the third extra to D1; it is D5 | fixed: D11 |
+| F80 | Nit | fresh reader | Plan doesn't say heading levels are kept as the model gives them | fixed: D2 |
+| F81 | Nit | fresh reader | D3 doesn't say which block texts become text lines (headers, footers) | fixed: D3 |
+| F82 | Nit | fresh reader | Readability: D6 hard to parse; repeated facts | fixed: D6 (split into paragraphs; rejected alternatives in notes#d6) |
+| F83 | Nit | fresh reader | Summary doesn't name the self-made measurement set | fixed: Summary |
+
+Round 3 fixes applied as proposed by the owner, 2026-12-08. Every reviewer completed and no Blocker
+or Major is open: `design_review` is `passed` on the plan and every phase.

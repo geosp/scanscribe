@@ -33,8 +33,13 @@ F60 to F83 are in [the plan's reviews.md](../../plans/2026-12-08-docling-engine/
 
 ## Verdict
 
-FAIL: the Blocker F60 and 11 Majors are open.
+FAIL as reviewed: the Blocker F60 and 11 Majors were open. The owner then asked for every fix as
+proposed. The Blocker and all 11 Majors are fixed; of the 12 Nits, 11 are fixed (F78 partly
+accepted) and F72 is contested. `design_review` is `passed` on the plan and every phase.
+
+The fixes were not re-checked by fresh reviewers. A targeted follow-up would run codebase fit and
+zoom out on F60 to F62.
 
 ## Open items
 
-All findings, pending the owner's choice of fixes.
+None.

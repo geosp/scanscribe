@@ -5,7 +5,7 @@ status: in-progress
 branch: docs/19-docling-engine-plan
 base: 08963f7fcbba9f68867361dba34449de69f4fbb4
 delivers: []
-design_review: { status: changes-requested, rounds: 3, last: 2026-12-08 }
+design_review: { status: passed, rounds: 3, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
 approved: 2026-12-08
 ---

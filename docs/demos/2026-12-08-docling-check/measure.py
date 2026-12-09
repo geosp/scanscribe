@@ -6,7 +6,8 @@ The command is any run that prints scanscribe's progress lines on stderr, `Proce
 when page N starts: the scanscribe CLI itself, or the phase 01 prototype script.
 - **Cold load:** from start to the first progress line (process start, imports, model load and
   the first render), with the weights already cached.
-- **Warm rate:** pages 2 to N divided by the time from page 2's line to the end of the run.
+- **Warm rate:** all N pages divided by (wall time - cold load), so it holds when pages are
+  generated in batches and their progress lines arrive in groups (plan R17, D6).
 - **Peak RAM:** the largest resident set of any process in the command's tree.
 - **Peak VRAM:** the largest sum of GPU memory over the command's process tree, polled every
   0.2 s with nvidia-smi ("n/a" without it).
@@ -99,7 +100,7 @@ def main(command: list[str]) -> int:
     peak_rss_mib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024
     pages = max(page_times, default=0)
     cold = page_times.get(1)
-    warm = (pages - 1) / (end - page_times[2]) if 2 in page_times else None
+    warm = pages / (end - cold) if cold is not None and end > cold else None
     print(f"exit code: {code}", file=sys.stderr)
     print("| Device | Pages | Wall s | Cold load s | Warm pages/s | Peak RAM GiB | Peak VRAM GiB |")
     print("| --- | --- | --- | --- | --- | --- | --- |")

@@ -73,6 +73,7 @@ PageResult
   number: int                 source page number, from 1
   blocks: tuple[Block, ...]   in reading order
   truncated: bool             generation hit the token cap (D6)
+  decode_error: bool          the output stayed under the cap but would not decode (R23)
   markdown: str | None        this page rendered by docling-core, None for engines without it
   html: str | None            the same, as an HTML fragment
 Block
@@ -94,7 +95,7 @@ The JSON format, frozen in phase 01 (task 2.2) and documented in phase 03:
 
 ```text
 { "schema_version": 1, "engine": ..., "model_revision": ...,
-  "pages": [ { "number": 1, "truncated": false,
+  "pages": [ { "number": 1, "truncated": false, "decode_error": false,
                "blocks": [ { "page": 1, "order": 0, "kind": "heading", "text": ...,
                              "level": 1, "rows": null, "bbox": [l, t, r, b] | null } ] } ] }
 ```
@@ -125,6 +126,13 @@ WER or 5 pp on any R16 measure), the plan returns to `update`.
 
 Also rejected: vLLM (a serving stack, out of scope) and a hand-written DocLang parser
 (`docling-core` already decodes DocLang).
+
+## D6 · Rejected alternatives
+
+- One page at a time: 0.36 pages/s in phase 01, below R17's warm rate.
+- Batches of 2: 0.56 pages/s, little headroom over R17.
+- A wall-clock limit per page, or a repeat check at run time: the token cap plus R20's scoring are
+  enough for now.
 
 ## Thresholds
 
@@ -165,9 +173,9 @@ Phase 01 adds `docs/demos/2026-12-08-docling-check/`:
 - Paddle baselines: today's default output on the self-made set, one per extra (`gpu`, `cpu`),
   stored in phase 01 so later phases can check R1 byte for byte.
 - `measure.py`: wraps any command that prints scanscribe's `Processing page N...` progress lines.
-  Cold load runs from start to page 1's line; the warm rate is pages 2 to N over the time from
-  page 2's line to the end; peak RAM is the largest process in the tree; peak VRAM is the largest
-  nvidia-smi sum over the tree, polled every 0.2 s.
+  Cold load runs from start to page 1's line; the warm rate is all N pages over (wall − cold load),
+  which holds when batched progress lines arrive in groups; peak RAM is the largest process in the
+  tree; peak VRAM is the largest nvidia-smi sum over the tree, polled every 0.2 s.
 - `check_score.py`: builds perfect and known-error outputs from `truth.json` and checks every count
   `score.py` gives.
 - Word rule: words are runs of letters or of digits after NFKC, with LaTeX Greek letters read as
