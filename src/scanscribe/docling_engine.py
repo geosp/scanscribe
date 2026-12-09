@@ -26,7 +26,7 @@ from scanscribe.results import BBox, Block, BlockKind, PageResult
 
 MODEL = "ibm-granite/granite-docling-v2-500m"
 REVISION = "5c755096c2bda47ca448794fb842f758dd959a58"
-"""The pinned Hugging Face commit (D7). Changing it needs a benchmark run and a decision-log line."""
+"""The pinned Hugging Face commit (D7); changing it needs a benchmark run and a decision log."""
 
 TOKEN_CAP = 8192
 """New tokens per page before generation stops and the page is marked truncated (D6, R11)."""
@@ -170,7 +170,10 @@ class DoclingEngine:
             [
                 {
                     "role": "user",
-                    "content": [{"type": "image", "image": image}, {"type": "text", "text": PROMPT}],
+                    "content": [
+                        {"type": "image", "image": image},
+                        {"type": "text", "text": PROMPT},
+                    ],
                 }
             ]
             for image in images

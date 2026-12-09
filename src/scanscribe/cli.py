@@ -8,10 +8,38 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from scanscribe.api import ocr_source
-from scanscribe.engine import EngineFactory, ScanscribeError, UsageError, load_engine
-from scanscribe.output import default_output_path, format_pages, write_atomic
+from scanscribe.api import extract_source, ocr_source
+from scanscribe.engine import (
+    ENGINE_MISSING_MESSAGE,
+    DocumentEngineFactory,
+    EngineFactory,
+    EngineMissingError,
+    ScanscribeError,
+    UsageError,
+    load_document_engine,
+    load_engine,
+)
+from scanscribe.output import default_output_path, export_document, format_pages, write_atomic
 from scanscribe.pages import is_page_name, open_source
+from scanscribe.results import DocumentResult
+
+ENGINES = ("paddle", "docling")
+"""The `--engine` choices; `paddle` is the default (docling plan R2)."""
+
+PADDLE_MISSING_HINT = (
+    ENGINE_MISSING_MESSAGE
+    + "; or, for Granite Docling, `uv sync --extra docling` and --engine docling"
+)
+"""The CLI's missing-engine line on the Paddle path (docling plan R3); the library's stays as is."""
+
+
+class _DefaultLang(str):
+    """The type of `--lang`'s default, so an explicit `--lang en` can be told apart (D10)."""
+
+
+DEFAULT_LANG = _DefaultLang("en")
+"""`--lang`'s parsed default: equal to "en", but argparse returns this very object only when
+`--lang` is absent, so the Docling check spots an explicit `--lang` by identity (plan D10)."""
 
 
 def _at_least_one(value: str) -> int:
@@ -31,7 +59,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="scanscribe",
         description=(
             "OCR a scanned PDF or a folder of page images into page-marked plain text. "
-            "Uses the GPU when one is available and the CPU otherwise."
+            "The default Paddle engine uses the GPU when one is available and the CPU otherwise; "
+            "--engine docling (experimental) needs an NVIDIA GPU."
         ),
     )
     parser.add_argument("input", type=Path, help="a PDF file, or a folder of page images")
@@ -41,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="output text file (default: next to the input, named after it, ending in .txt)",
     )
-    parser.add_argument("--lang", default="en", help="OCR language (default: en)")
+    parser.add_argument("--lang", default=DEFAULT_LANG, help="OCR language (default: en)")
     parser.add_argument(
         "--dpi",
         type=_at_least_one,
@@ -59,7 +88,28 @@ def build_parser() -> argparse.ArgumentParser:
         default=1,
         help="split each page into N equal-width columns, read left to right (default: 1)",
     )
+    parser.add_argument(
+        "--engine",
+        choices=ENGINES,
+        default="paddle",
+        help=(
+            "OCR engine: paddle, or docling (Granite Docling, experimental: NVIDIA GPU only, "
+            "detects the language itself, reads whole pages) (default: paddle)"
+        ),
+    )
     return parser
+
+
+def check_engine_options(args: argparse.Namespace) -> None:
+    """Reject options the Docling engine can't honor, before it loads (docling plan R4, R22)."""
+    if args.engine != "docling":
+        return
+    if args.columns > 1:
+        raise UsageError("--engine docling reads whole pages in reading order; drop --columns")
+    if args.lang is not DEFAULT_LANG:
+        raise UsageError("--engine docling detects the language itself; drop --lang")
+    if args.device is not None and not args.device.startswith("gpu"):
+        raise UsageError(f"--engine docling runs only on an NVIDIA GPU; got --device {args.device}")
 
 
 def resolve_output(input_path: Path, output: Path | None) -> Path:
@@ -109,17 +159,50 @@ def _progress(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
-def convert(args: argparse.Namespace, output: Path, engine_factory: EngineFactory) -> None:
+def _report_page(number: int, _total: int) -> None:
+    _progress(f"Processing page {number}...")
+
+
+def _report_flags(result: DocumentResult) -> None:
+    """One stderr line per truncated or undecodable page (docling plan R18)."""
+    for page in result.pages:
+        if page.truncated:
+            _progress(
+                f"Page {page.number} was cut off at the token cap; its text may be incomplete."
+            )
+        elif page.decode_error:
+            _progress(f"Page {page.number} could not be decoded; it has no text.")
+
+
+def convert(
+    args: argparse.Namespace,
+    output: Path,
+    engine_factory: EngineFactory,
+    *,
+    document_engine_factory: DocumentEngineFactory = load_document_engine,
+) -> None:
     """OCR every page and write the output once, in the D6 order.
 
     Pages are listed and pre-checked before the engine loads, so a bad page fails fast. The
     output is replaced only after every page has been read.
     """
+    if args.engine == "docling":
+        with open_source(args.input, args.dpi, 1) as source:
+            document_engine = document_engine_factory(args.device)
+            result = extract_source(source, document_engine, on_page=_report_page)
+        text = export_document(result, "text")
+        write_atomic(output, text)
+        _report_flags(result)
+        _progress(f"Extracted text written to {output}")
+        return
     with open_source(args.input, args.dpi, args.columns) as source:
-        engine = engine_factory(args.lang, args.device)
-        pages = ocr_source(
-            source, engine, on_page=lambda number, _total: _progress(f"Processing page {number}...")
-        )
+        try:
+            engine = engine_factory(args.lang, args.device)
+        except EngineMissingError as exc:
+            if str(exc) != ENGINE_MISSING_MESSAGE:
+                raise
+            raise EngineMissingError(PADDLE_MISSING_HINT) from exc
+        pages = ocr_source(source, engine, on_page=_report_page)
     write_atomic(output, format_pages(pages))
     _progress(f"Extracted text written to {output}")
 
@@ -155,31 +238,42 @@ def _exit_code(exc: SystemExit) -> int:
     return exc.code if isinstance(exc.code, int) else 1
 
 
-def run(argv: Sequence[str], engine_factory: EngineFactory) -> int:
+def run(
+    argv: Sequence[str],
+    engine_factory: EngineFactory,
+    *,
+    document_engine_factory: DocumentEngineFactory = load_document_engine,
+) -> int:
     """Run scanscribe with `argv` (without the program name) and return the exit code (D7).
 
     0 is success, 2 a usage error, 1 any other error and 130 Ctrl-C. Errors after parsing are
     printed as one `scanscribe: error:` line, and the output file is never created or changed.
+    `document_engine_factory` builds the engine for `--engine docling` (docling plan D1).
     """
     try:
-        return _run(argv, engine_factory)
+        return _run(argv, engine_factory, document_engine_factory)
     except KeyboardInterrupt:
         _error("interrupted")
         return 130
 
 
-def _run(argv: Sequence[str], engine_factory: EngineFactory) -> int:
+def _run(
+    argv: Sequence[str],
+    engine_factory: EngineFactory,
+    document_engine_factory: DocumentEngineFactory,
+) -> int:
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
         try:
+            check_engine_options(args)
             output = resolve_output(args.input, args.output)
         except UsageError as exc:
             parser.error(str(exc))
     except SystemExit as exc:
         return _exit_code(exc)
     try:
-        convert(args, output, engine_factory)
+        convert(args, output, engine_factory, document_engine_factory=document_engine_factory)
     except Exception as exc:
         if os.environ.get(DEBUG_ENV) == "1":
             raise
