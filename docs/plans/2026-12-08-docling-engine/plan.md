@@ -3,7 +3,7 @@ title: Granite Docling 500M as a second, selectable engine
 status: in-progress
 created: 2026-12-08
 updated: 2026-12-08
-design_review: { status: passed, rounds: 3, last: 2026-12-08 }
+design_review: { status: changes-requested, rounds: 3, last: 2026-12-08 }
 approved: 2026-12-08
 adr_review: null
 ---
@@ -90,9 +90,9 @@ internal module, `scanscribe.docling_engine`, the only one that imports its stac
   real pages in the owner's `in/` folder, with ground truth the owner checks by hand; only counts
   leave the machine. The **local chapter** is one 9-page English chapter from it.
 - **`score.py`**: the benchmark scorer (notes.md#benchmark-kit). On text output it measures WER
-  (word error rate), the inserted-word rate (output words absent from the ground truth) and lines
-  repeated in a row. On JSON output it measures R16's structure scores against the ground truth.
-  It prints counts only.
+  (word error rate), the inserted-word rate (output words absent from the ground truth, one for one)
+  and looping pages (R20). On JSON output it measures R16's structure scores against the ground
+  truth. It prints counts only.
 - **Downstream tools**: `scanscribe-mcp` and `mx-knowledge` call the library API;
   `study-book-chapter` reads the text output.
 - **`update`**: the plan step that revises an approved plan and sends it back to design review.
@@ -224,8 +224,9 @@ On each set, words in Docling's output that aren't in the ground truth must be �
 
 ### R20 · Docling never loops on a page
 
-No page in Docling's output may repeat a line more than twice in a row.
-- **Given** Docling's output on both sets, **when** `score.py` counts repeated lines, **then** it finds no page.
+No page in Docling's output may repeat a line, or a run of 3 to 20 words, more than twice in a
+row; the word runs catch a loop inside one paragraph line.
+- **Given** Docling's output on both sets, **when** `score.py` counts looping pages, **then** it finds none.
 
 ### R16 · Docling recovers structure
 
@@ -455,4 +456,8 @@ None.
 - 2026-12-08 · design review round 3 · `DocumentEngine.read_pages` with `batch_size` replaces
   `read_page`, and `extract_source` feeds it runs of pages (D1, D3, D6). `PageResult` gains
   `decode_error` for output that won't decode under the cap (R23, R18), and each JSON page gains it.
+- 2026-12-08 · phase 01 impl review · R20 also counts a run of 3 to 20 words repeated more than
+  twice in a row, since Docling writes a paragraph per line. `score.py` counts R15's inserted words
+  one for one against the page's truth, as Terms define them. The self-made set's PNGs and PDF are
+  committed, so R1's baselines don't depend on system fonts.
   The warm rate is all pages over (wall − cold load) (R17).

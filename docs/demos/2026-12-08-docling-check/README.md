@@ -26,24 +26,29 @@ The GPU was otherwise idle (26 MiB in use) during every run.
 | 9, 10 | en, es | equations | three display equations each, drawn in Unicode, truth in LaTeX |
 | 11, 12 | en, es | phone screenshot, 1080 × 2340 | large-type paragraphs, no header or footer |
 
-Letter pages are 1275 × 1650 pixels (150 DPI). [set/pages.pdf](set/pages.pdf) holds the same 12 pages as an image-only PDF, and [set/truth.json](set/truth.json) is their ground truth in the export's block shape (notes.md#d2). Both are committed. The PNGs are not, since the generator reproduces them byte for byte:
+Letter pages are 1275 × 1650 pixels (150 DPI). [set/pages.pdf](set/pages.pdf) holds the same 12 pages as an image-only PDF, and [set/truth.json](set/truth.json) is their ground truth in the export's block shape (notes.md#d2). The 12 PNGs `set/page01.png` to `set/page12.png` are committed with them (1 MB in
+all, self-made), so R1's baselines don't depend on the fonts of the machine that regenerates them.
+The generator still reproduces every file byte for byte:
 
 ```bash
 uv run python docs/demos/2026-12-08-docling-check/make_pages.py /tmp/selfmade
-cmp /tmp/selfmade/pages.pdf docs/demos/2026-12-08-docling-check/set/pages.pdf
+for f in /tmp/selfmade/*; do cmp "$f" "docs/demos/2026-12-08-docling-check/set/$(basename "$f")"; done
 ```
 
 Running it twice gave identical bytes for every file. Pages 5, 7 and 10 were checked by eye against `truth.json`. Both the PDF and the PNG folder open with scanscribe's `open_source` as 12 pages.
 
 ## Scorer and measurement
 
-- [score.py](score.py) scores page-marked text (WER, CER, inserted words, repeated lines) or the JSON export (R16 structure scores) against `truth.json`. It prints counts only.
-- [check_score.py](check_score.py) checks it: perfect outputs in both formats score perfect, and outputs with known errors (a deleted, a changed and an added word, a tripled line, a missing page, swapped paragraphs, a wrong heading level, a wrong table cell, a merged footnote, a lost equation, a truncated page) give exactly the expected counts. Result: 27 of 27 checks pass.
-- [measure.py](measure.py) wraps a run and reports wall time, cold load, warm pages/s and peak RAM and VRAM, from the `Processing page N...` progress lines.
+- [score.py](score.py) scores page-marked text (WER, CER, inserted words, looping pages) or the JSON export (R16 structure scores, truncated and undecodable pages) against `truth.json`. It prints counts only.
+  - Inserted words (R15) are output words with no counterpart in the page's truth, counted one for one, plus every word on an extra page: an invented word that replaces a real one counts, a moved word doesn't.
+  - A page loops (R20) when a line, or a run of 3 to 20 words, repeats more than twice in a row, so a loop inside one paragraph line is caught.
+  - Equations are matched by their words, like headings, not just counted.
+- [check_score.py](check_score.py) checks it: perfect outputs in both formats score perfect, and outputs with known errors give exactly the expected counts. The errors are a deleted, a changed and an added word, a tripled line, a missing page, moved paragraphs, a sentence looping inside a paragraph, a duplicated and an extra page, swapped paragraphs, a wrong heading level, a wrong table cell, a merged footnote, an equation and a paragraph swapping kinds, two footnotes sharing words, a truncated and an undecodable page. Result: 41 of 41 checks pass.
+- [measure.py](measure.py) wraps a run and reports its exit code, wall time, cold load, warm pages/s and peak RAM and VRAM, from the `Processing page N...` progress lines. A failed run shows no rates.
 
 ```bash
 uv run python docs/demos/2026-12-08-docling-check/check_score.py docs/demos/2026-12-08-docling-check/set/truth.json
-uv run python docs/demos/2026-12-08-docling-check/measure.py -- .venv/bin/scanscribe /tmp/selfmade -o out.txt
+uv run python docs/demos/2026-12-08-docling-check/measure.py -- .venv/bin/scanscribe docs/demos/2026-12-08-docling-check/set -o out.txt
 uv run python docs/demos/2026-12-08-docling-check/score.py text docs/demos/2026-12-08-docling-check/set/truth.json out.txt
 ```
 
@@ -64,10 +69,10 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 
 | Extra | Input | Device | Wall s | Cold load s | Warm pages/s | Peak RAM GiB | Peak VRAM GiB | WER | CER | Inserted words |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gpu` | folder | `gpu:0` | 6.3 | 2.1 | 2.86 | 2.02 | 2.31 | 30.21% | 26.16% | 12.78% |
-| `gpu` | PDF | `gpu:0` | 7.4 | 2.0 | 2.22 | 1.88 | 3.85 | 30.52% | 26.20% | 12.81% |
-| `cpu` | folder | `cpu` | 227.0 | 1.5 | 0.05 | 2.47 | 0.00 | 30.21% | 26.16% | 12.78% |
-| `cpu` | PDF | `cpu` | 320.2 | 1.5 | 0.04 | 3.83 | 0.00 | 30.52% | 26.20% | 12.81% |
+| `gpu` | folder | `gpu:0` | 6.3 | 2.1 | 2.86 | 2.02 | 2.31 | 30.21% | 26.16% | 0.00% |
+| `gpu` | PDF | `gpu:0` | 7.4 | 2.0 | 2.22 | 1.88 | 3.85 | 30.52% | 26.20% | 0.23% |
+| `cpu` | folder | `cpu` | 227.0 | 1.5 | 0.05 | 2.47 | 0.00 | 30.21% | 26.16% | 0.00% |
+| `cpu` | PDF | `cpu` | 320.2 | 1.5 | 0.04 | 3.83 | 0.00 | 30.52% | 26.20% | 0.23% |
 
 - **GPU and CPU agree:** on this set the `gpu` and `cpu` outputs are byte-identical, for both inputs. The baselines are still kept per extra, because the two builds differed on the 2026-11-16 real chapters.
 - **Folder and PDF differ in 4 lines**, because the PDF is rendered again at 200 DPI.
@@ -83,16 +88,18 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 
 ### Accuracy on the self-made set (GPU)
 
-| Run | WER | CER | Inserted words | Pages repeating a line > 2× | Reading order (two-column) | Headings | Table cells | Footnote words | Equations |
+| Run | WER | CER | Inserted words | Looping pages | Reading order (two-column) | Headings | Table cells | Footnote words | Equations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Docling, PNG folder | 0.39% | 0.08% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
-| Docling, PDF | 0.46% | 0.09% | 1 of 1,292 (0.08%) | 0 | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
-| Paddle baseline, PNG folder | 30.21% | 26.16% | 165 of 1,291 (12.78%) | 0 | - | - | - | - | - |
+| Docling, PNG folder | 0.39% | 0.08% | 5 of 1,292 (0.39%) | 0 | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
+| Docling, PDF | 0.46% | 0.09% | 6 of 1,292 (0.46%) | 0 | 4 / 4 | 14 / 14 | 40 / 40 | 38 / 38 | 6 / 6 |
+| Paddle baseline, PNG folder | 30.21% | 26.16% | 0 of 1,291 (0.00%) | 0 | - | - | - | - | - |
 
 - **Text:** 4 or 5 substituted words and 1 inserted word in 1,291. Every two-column page is in the right order, where Paddle reads across the columns.
+- **Inserted words:** scored after the phase 01 implementation review (F86), each substituted word now counts as invented, so Docling's rate is 0.39% (folder) and 0.46% (PDF), within R15's 0.5% but with little headroom. Paddle's words are all real but out of order, so its rate is 0%; the first scorer counted its reordering as 12.78%.
 - **Structure:** tables, footnotes (none merged into the body) and equations (LaTeX) are all right.
 - **Headings:** all 14 come out as headings, but every one as `section_header` level 1, so only 8 of 14 match the truth's level. R16 now scores headings by kind, since scanscribe doesn't invent levels (R8; owner's choice, 2026-12-08). Page headers and footers come through, in Docling's furniture layer.
 - **Truncation:** no page reached the cap; the densest page used 269 new tokens of 8,192.
+- **Routes:** the density router sent all 12 self-made pages to the coarse route, so every batch of 4 was full. Dense real pages may take the fine route and split a batch in two, which would lower the rate; phase 04 records the routes on the local chapter.
 
 ### Speed and memory (GPU, PNG folder, 12 pages)
 
@@ -107,6 +114,7 @@ Today's code with each Paddle extra, default options, on the PNG folder and on `
 - **R17's warm rate (≥ 0.5 pages/s) fails at batch 1 (0.36)** and passes at batch 2 (0.56) and 4 (0.78). Batch 4 gives 2.2× the warm rate at 4.3 GB of VRAM, which meets D6's bar for adopting batching (≥ 1.5× within R17's 8 GB). The owner adopted batches of 4 (plan D6, 2026-12-08).
 - Cold load (4.8 s) and VRAM (≤ 4.3 GB) are well within R17's 60 s and 8 GB.
 - **Worst case (D6):** a page forced to run to the cap (`--force-cap`) took **88.7 s** on the GPU for 8,192 tokens. Its cut-off output didn't decode (`Invalid DocLang XML`), so the page came out `truncated` with no blocks, and the run went on: the R11 fallback works.
+- **Worst case in a batch of 4 (D6):** 4 pages, all forced to the cap in one batch, took **105.4 s** to generate (111.5 s wall, 2.64 GB peak VRAM, `gpu:0`); all 4 came out `truncated` and the run went on. A batch with one runaway page therefore costs about as long as that page alone, and VRAM stays far within R17's 8 GB.
 - **Local chapter:** not on this machine. By the owner's choice, phase 01 measures R17 on the self-made set and the local-chapter checks move to phase 04.
 
 ## Task 3.2: Docling's own converter

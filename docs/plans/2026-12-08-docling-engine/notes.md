@@ -163,19 +163,22 @@ Phase 01 adds `docs/demos/2026-12-08-docling-check/`:
   the sentence lists and fonts of `2026-11-16-ocr-check/make_pages.py`.
   It also writes `pages.pdf`, an image-only PDF of the same pages in the same order, so a PDF run
   and an image-folder run share one `truth.json`.
-- `score.py`: extends the 2026-11-16 word scorer. On text-format output (`--- Page N ---`) it
-  measures WER, CER, inserted words and repeated lines. On JSON-format output it measures the
-  R16 structure scores against `truth.json`. Phase 01 feeds it the prototype script's output;
-  phase 04 feeds it scanscribe's own text output (Paddle's default, Docling's `--format text`)
-  and Docling's `--format json`. Each engine runs in its own environment (D5); `score.py` reads
-  the saved outputs. It prints only
-  counts, so it is safe to run on the local set. Every rate is computed per set.
+- `score.py`: replaces the 2026-11-16 word scorer, keeping its idea. On text-format output (`---
+  Page N ---`) it measures WER, CER, inserted words (one for one against the page's truth, plus
+  extra pages) and looping pages (a line or a run of 3 to 20 words repeated more than twice in a
+  row). It also counts `truncated` and `decode_error` pages in the JSON. On JSON-format output it
+  measures the R16 structure scores against `truth.json`. Phase 01 feeds it the prototype script's
+  output; phase 04 feeds it scanscribe's own text output (Paddle's default, Docling's `--format
+  text`) and Docling's `--format json`. Each engine runs in its own environment (D5); `score.py`
+  reads the saved outputs. It prints only counts, so it is safe to run on the local set. Every rate
+  is computed per set.
 - Paddle baselines: today's default output on the self-made set, one per extra (`gpu`, `cpu`),
   stored in phase 01 so later phases can check R1 byte for byte.
 - `measure.py`: wraps any command that prints scanscribe's `Processing page N...` progress lines.
   Cold load runs from start to page 1's line; the warm rate is all N pages over (wall − cold load),
-  which holds when batched progress lines arrive in groups; peak RAM is the largest process in the
-  tree; peak VRAM is the largest nvidia-smi sum over the tree, polled every 0.2 s.
+  which holds when batched progress lines arrive in groups; peak RAM is the largest waited-for child
+  (`RUSAGE_CHILDREN`); peak VRAM is the largest nvidia-smi sum over the tree, polled every 0.2 s, so
+  a lower bound. A failed run shows its exit code and no rates.
 - `check_score.py`: builds perfect and known-error outputs from `truth.json` and checks every count
   `score.py` gives.
 - Word rule: words are runs of letters or of digits after NFKC, with LaTeX Greek letters read as

@@ -1,12 +1,12 @@
 ---
 phase: 1
 title: Prototype and benchmark kit
-status: in-progress
+status: impl-reviewed
 branch: docs/19-docling-engine-plan
 base: 08963f7fcbba9f68867361dba34449de69f4fbb4
 delivers: []
 design_review: { status: passed, rounds: 3, last: 2026-12-08 }
-impl_review: { status: changes-requested, rounds: 1, last: 2026-12-08 }
+impl_review: { status: passed, rounds: 1, last: 2026-12-08 }
 approved: 2026-12-08
 ---
 

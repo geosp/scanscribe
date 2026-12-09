@@ -34,8 +34,11 @@ F84 to F107 are in [the plan's reviews.md](../../plans/2026-12-08-docling-engine
 
 ## Verdict
 
-FAIL: 7 Majors are open.
+FAIL as reviewed: 7 Majors were open. The owner asked for every fix as proposed. All 7 Majors are
+fixed; of the 17 Nits, 10 are fixed, 6 accepted and F99 contested. Each scorer fix was checked by
+reverting it and watching its `check_score.py` case fail. `impl_review` is `passed`.
 
 ## Open items
 
-All findings, pending the owner's choice of fixes.
+None for phase 01. F87 changes R20's wording, so the plan and phase 04 need a design review or a
+waiver before phase 04 is approved again.
