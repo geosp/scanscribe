@@ -240,6 +240,7 @@ Speed and memory (`measure.py`):
 | Paddle `cpu` | PDF | text | `cpu` | 319.5 | 1.4 | 0.04 | 3.82 | 0.00 |
 
 - Docling's text and structure scores are the same as phase 01's prototype on this set; scanscribe's own Docling engine reproduces them.
+- Docling's four outputs are kept in [baseline/](baseline/) as `docling-<folder|pdf>.<txt|json>` (self-made pages only), so these scores can be checked again with `score.py`.
 - Docling's first run had the slowest cold load (8.7 s), the only run after the environment was built; the rest took 4.7 to 5.0 s.
 - **Local set and the 9-page English chapter:** dropped on 2026-12-09 by the owner's choice, so no real page is scored. Every result here comes from the self-made pages (plan Decision log, Risks).
 
@@ -258,7 +259,7 @@ Each requirement is judged on the self-made set, folder and PDF runs alike, on `
 | R16 · Table cells | ≥ 90% | 40 / 40 (100%) | **pass** |
 | R16 · Footnote words, none in a body block | ≥ 95%, 0 merged | 38 / 38 (100%), 0 merged | **pass** |
 | R16 · Equations as equation blocks | ≥ 80% | 6 / 6 (100%) | **pass** |
-| R17 · Peak VRAM | ≤ 8 GB | 4.29 GiB | **pass** |
+| R17 · Peak VRAM | ≤ 8 GB | 4.29 GiB (4.6 GB) | **pass** |
 | R17 · Warm rate | ≥ 0.5 pages/s | 0.76 to 0.78 pages/s | **pass** |
 | R17 · Cached cold load | ≤ 60 s | 4.7 to 8.7 s | **pass** |
 

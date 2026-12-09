@@ -31,7 +31,7 @@ The three extras conflict on purpose, so an environment holds exactly one of the
 
 ### Docling evaluation
 
-Granite Docling was scored on 12 self-made test pages whose text and structure are known: English and Spanish, one and two columns, tables, footnotes, equations and phone screenshots. It met every threshold set before the run: a word error rate of 0.39% (Paddle: 30%, because it reads across two columns), 0.39% invented words, no repeated text, every structure measure at 100%, and, on an RTX 3060 12 GB, 4.3 GB of VRAM at about 0.77 pages/s after a load of under 10 s. These results come from self-made pages only; no real book was scored. Real scanned pages have so far only been read by eye, on a 7-page sample. Full results: [docs/demos/2026-12-08-docling-check](docs/demos/2026-12-08-docling-check/README.md#phase-04-evaluation-and-release).
+Granite Docling was scored on 12 self-made test pages whose text and structure are known: English and Spanish, one and two columns, tables, footnotes, equations and phone screenshots. It met every threshold set before the run: a word error rate of 0.39% on the page images and 0.46% on the same pages as a PDF (Paddle: 30%, because it reads across two columns), the same 0.39% and 0.46% of invented words (the limit is 0.5%), no repeated text, every structure measure at 100%, and, on an RTX 3060 12 GB, a peak of 4.29 GiB (4.6 GB) of VRAM at about 0.77 pages/s after a load of under 10 s. These results come from self-made pages only; no real book was scored. Real scanned pages have so far only been read by eye, on a 7-page sample. Full results: [docs/demos/2026-12-08-docling-check](docs/demos/2026-12-08-docling-check/README.md#phase-04-evaluation-and-release).
 
 ## Usage
 
@@ -251,6 +251,7 @@ The public API is exactly the names in `scanscribe.__all__`:
 
 - functions: `transcribe`, `ocr_source`, `open_source`, `format_pages` and `load_engine`;
 - types: `PageSource`, `OcrEngine`, `PageImage`, `EngineFactory` and `ProgressCallback`;
+- for Granite Docling (see [below](#granite-docling)): the functions `load_document_engine`, `extract`, `extract_source` and `export_document`, and the types `DocumentEngine`, `DocumentEngineFactory`, `DocumentResult`, `PageResult`, `Block`, `BlockKind` and `BBox`;
 - the constant `IMAGE_EXTENSIONS`;
 - errors: `ScanscribeError`, with its subclasses `UsageError`, `InputError` and `EngineMissingError`.
 

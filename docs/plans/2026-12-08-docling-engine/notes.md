@@ -172,7 +172,8 @@ The R14 to R17 numbers are proposals, fixed at approval and before any evaluatio
 were chosen:
 - **WER gap ≤ 1 pp, WER < 3%:** Paddle read the 2026-11-16 self-made pages at 100%, so Docling
   has little room to be worse on text. The 2026-11-16 similarity of ≥ 0.9998 on real chapters
-  compares the prototype with scanscribe, not with ground truth; phase 04 measures real-page WER.
+  compares the prototype with scanscribe, not with ground truth. Phase 04 was to measure real-page
+  WER; the local set was dropped on 2026-12-09, so no real page is scored.
 - **Inserted words ≤ 0.5%:** invented text is the costliest error for study tools, since nobody
   notices it.
 - **Structure scores:** Paddle scores 0 on headings, tables and footnote separation by design.
@@ -184,8 +185,8 @@ were chosen:
 - **No CPU limit:** dropped on 2026-12-08, when Docling became GPU-only (D8, R22).
 - **Per set, not pooled:** (the local set was dropped on 2026-12-09; only the self-made set is
   scored.) The local set is smaller and harder, and pooling would let the clean
-  self-made pages hide a bad local result. Paddle's baseline on both sets is measured in phase 01
-  (self-made) and phase 04 (local), with the same `score.py`.
+  self-made pages hide a bad local result. Paddle's self-made baseline is measured in phase 01
+  with the same `score.py`.
 
 ## Benchmark kit
 
@@ -219,4 +220,5 @@ Phase 01 adds `docs/demos/2026-12-08-docling-check/`:
   CER is measured on those words.
 
 The local set is about 20 real pages: the two chapters used on 2026-11-16 plus a few two-column
-and footnote-heavy pages. The owner writes the ground truth in `in/`, which Git ignores.
+and footnote-heavy pages. The owner writes the ground truth in `in/`, which Git ignores. Dropped
+from phase 04 on 2026-12-09 (owner's choice).

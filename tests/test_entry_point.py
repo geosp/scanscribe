@@ -79,7 +79,11 @@ def test_all_is_exactly_the_public_api() -> None:
 
 
 def test_no_public_name_is_experimental() -> None:
-    """Docling is supported, so every name in `__all__` is under semver (docling plan D9)."""
+    """Docling is supported, so every name in `__all__` is under semver (docling plan D9).
+
+    `EXPERIMENTAL` stays for a future engine (ADR-0004), so a name listed there must be public.
+    """
+    assert set(scanscribe.__all__) >= scanscribe.EXPERIMENTAL
     assert frozenset() == scanscribe.EXPERIMENTAL
 
 

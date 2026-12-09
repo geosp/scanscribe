@@ -18,11 +18,13 @@ PaddleOCR, which returns flat text. Paddle stays the default and unchanged (R1).
   It needs an NVIDIA GPU (R22); its `docling` extra never installs beside Paddle's extras (D5).
 - `--format text` (default) works with both; `markdown|json|html` with Docling only (R5).
 - Runs offline once cached (R12, R21), in batches of 4 pages; a cancel waits for the batch (D6).
-- New API (`extract`, `export_document`, D1 to D3), experimental (D9); ADR-0004 records it (D11).
+- New API (`extract`, `export_document`, D1 to D3), experimental until phase 04 passed; under
+  semver from `v0.3.0` (D9). ADR-0004 records it (D11).
 
 Phase 01 benchmarks a self-made page set and checks VRAM and speed (R17); 02 adds the engine with
 text output; 03 the structured formats; 04 scores Docling (R14 to R17, R19, R20). A miss in 01
-returns the plan to `update`; one in 04 ships Docling as experimental and returns it there.
+returns the plan to `update`; one in 04 ships Docling as experimental and returns it there. Phase
+04 passed on the self-made set, so Docling ships as supported.
 
 ```text
 open_source ─> load_engine          ─> ocr_source     ─> format_pages                       (paddle, default)
@@ -405,8 +407,8 @@ waiting for close (the code would contradict two accepted ADRs from phase 02 on)
 - **Rollback before the tag:** revert the phase PRs newest first. Reverting phase 02 restores
   `pyproject.toml`'s two-extra `conflicts` rule, `uv.lock` and `AGENTS.md` and removes ADR-0004's
   draft and the phase's decision-log lines; check with `uv lock --check`.
-- **After the tag:** a fix is a new tag. While Docling is experimental (D9), its names can be
-  removed in a minor version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0`; it
+- **After the tag:** a fix is a new tag. Docling's names are under semver from `v0.3.0` (D9),
+  so removing one needs a major version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0`; it
   needs the three-extra rule only if it offers Docling (ADR-0003, notes.md#downstream). Undoing
   that means pinning the earlier tag, a step for that owner, outside this plan.
 - **Model weights:** removing the extra or reverting leaves the weights in the Hugging Face cache;

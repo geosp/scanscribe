@@ -1,0 +1,117 @@
+--- Page 1 ---
+Self-made Test Pages
+The Mill by the River
+The river carried seven paper boats past the old mill. Children followed them along the bank, counting each one as it slipped under the wooden bridge. Nobody knew who had folded them, but every boat had a small blue star drawn on its side.
+Morning light fell across the kitchen table and the open map. The miller traced the road to the market with one finger and decided to leave before the bells rang. He packed two sacks of flour, a jar of honey and a lantern for the way back.
+Morning at the Market
+She counted forty-two steps between the gate and the well. At the top of the square the baker had already opened his door, and the smell of warm bread reached the fountain. Every Tuesday he left a loaf on the step for whoever came first.
+1 The mill was rebuilt twice after the spring floods.
+1
+
+--- Page 2 ---
+Páginas de Prueba Propias
+El Molino junto al Río
+El niño guardó la canción en una caja de cartón azul. Cada tarde la abría junto al molino y la cantaba en voz baja para que nadie más la oyera. Su abuela decía que las canciones guardadas duran más.
+La señora Núñez cruzó el puente antes del amanecer. Llevaba una cesta con pan, queso y dos naranjas para el camino. En la otra orilla la esperaban sus hermanos con el carro lleno de leña.
+La Mañana en el Mercado
+Había ocho pájaros sobre el tejado de la estación vieja. Cuando pasó el tren de las nueve volaron todos a la vez hacia la plaza. Allí el panadero ya había abierto su puerta.
+1 La estación se cerró durante tres inviernos seguidos.
+2
+
+--- Page 3 ---
+Self-made Test Pages
+Notes on the Valley
+A quiet wind moved the wheat like a slow green tide. The farmers say the valley breathes twice a day, once at dawn and once before the evening rain. Their fields climb the hills in narrow steps that catch the water as it runs down.
+The lantern swung twice before the storm reached the hill. Shepherds read the clouds the way sailors read the sea, and they rarely wait for the first drop before calling the flock home.
+In winter the river freezes near the mill but never in the middle. Skaters keep to the edges, where the ice is thick and white, and leave the dark water to the ducks.
+When spring returns the bridge is painted again, always the same faded red. The colour comes from clay dug behind the church, mixed with milk and a little salt.
+3
+
+--- Page 4 ---
+Páginas de Prueba Propias
+Notas sobre el Valle
+Mañana iremos al mercado a comprar limones y café. Los puestos abren temprano y los mejores limones se venden antes de las ocho. Mi tía siempre elige los más pequeños porque dice que tienen más jugo.
+El reloj de la plaza marcó las doce con un sonido grave. Los vecinos dejaron lo que hacían y miraron hacia la torre, porque el reloj llevaba un mes parado.
+Aquí termina el camino y empieza el bosque de pinos. Los leñadores conocen cada sendero y marcan los árboles con una cinta roja.
+En otoño el bosque se llena de setas y de visitantes con cestas. Nadie se lleva más de lo que necesita para la cena.
+4
+
+--- Page 5 ---
+Self-made Test Pages
+Notes on the Valley
+A quiet wind moved the wheat like a slow green tide. The farmers say the valley breathes twice a day, once at dawn and once before the evening rain. Their fields climb the hills in narrow steps that catch the water as it runs down.
+The lantern swung twice before the storm reached the hill. Shepherds read the clouds the way sailors read the sea, and they rarely wait for the first drop before calling the flock home.
+In winter the river freezes near the mil l but never in the middle. Skaters keep to the edges, where the ice is thick and white, and leave the dark water to the ducks.
+When spring returns the bridge is painted again, always the same faded red. The colour comes from clay dug behind the church, mixed with milk and a little salt.
+1 The mill was rebuilt twice after the spring floods.
+5
+
+--- Page 6 ---
+Páginas de Prueba Propias
+Notas sobre el Valle
+Mañana iremos al mercado a comprar limones y café. Los puestos abren temprano y los mejores limones se vender antes de las ocho. Mi tía siempre elige los más pequeños porque dice que tienen más jugo.
+El reloj de la plaza marcó las doce con un sonido grave. Los vecinos dejaron lo que hacían y miraron hacia la torre, porque el reloj llevaba un mes parado.
+Aquí termina el camino y empieza el bosque de pinos. Los leñadores conocen cada sendero y marcan los árboles con una cinta roja.
+En otoño el bosque se llena de setas y de visitantes con cestas. Nadie se lleva más de lo que necesita para la cena.
+1 La estación se cerró durante tres inviernos seguidos.
+6
+
+--- Page 7 ---
+Self-made Test Pages
+Bread Sold in One Week
+The bakery kept a careful record of every loaf it sold. The table below shows one ordinary week in early autumn.
+Day White Rye Sweet
+Monday 40 12 8
+Tuesday 55 15 10
+Wednesday 38 9 6
+Thursday 47 14 11
+Table 1. Loaves sold at the bakery on each weekday.
+7
+
+--- Page 8 ---
+Páginas de Prueba Propias
+Pan Vendido en una Semana
+La panadería anotaba con cuidado cada barra que vendía. La tabla muestra una semana normal de principios de otoño.
+Día Blanco Centeno Dulce
+Lunes 40 12 8
+Martes 55 15 10
+Miércoles 38 9 6
+Jueves 47 14 11
+Tabla 1. Barras vendidas en la panadería cada día laborable.
+8
+
+--- Page 9 ---
+Self-made Test Pages
+Measuring the Wheel
+The water wheel turns faster when the river is high. To compare one season with another, the miller wrote down a few simple rules.
+The first rule relates the energy of the falling water to its mass.
+E=mc^{2}
+The second rule gives the length of the wheel's diagonal brace.
+c^{2}=a^{2}+b^{2}
+The last rule adds the flour from the two grinding stones.
+F=x_{1}+x_{2}
+9
+
+--- Page 10 ---
+Páginas de Prueba Propias
+Medir la Rueda
+La rueda del molino gira más deprisa cuando el río viene crecido. Para comparar una estación con otra, el molinero apuntó unas reglas sencillas.
+La primera regla relaciona la fuerza del agua con su masa.
+F=m\cdot a
+La segunda regla da el área de la piedra de moler.
+A=\pi r^{2}
+La última regla suma la harina de las dos piedras.
+H=h_{1}+h_{2}
+10
+
+--- Page 11 ---
+A Letter from the Coast
+Dear Ana, the boats came back early this morning with nets full of silver fish. The harbour smelled of salt and tar, and the gulls followed every cart up the hill.
+We walked to the lighthouse after lunch. The keeper showed us the great lens, which he cleans every evening with a soft cloth and a little vinegar.
+Tomorrow we take the slow train inland. I will write again from the valley, where the river turns the old mill.
+
+--- Page 12 ---
+Una Carta desde la Costa
+Querida Ana, los barcos volvieron temprano esta mañana con las redes llena de peces plateados. El puerto olía a sal y a brea.
+Después de comer subimos al faro. El farero nos enseneó la gran lente, que limpie cada tarde con un paño suave y un poco de vinagre.
+Mañana tomamos el tren lento hacia el interior. Te escribiré de nuevo desde el valle, donde el río mueve el viejo molino.
