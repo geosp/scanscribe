@@ -152,13 +152,15 @@ jobs:
       # Offline: internal links and anchors only, so external sites never block
       # a merge. External URLs are checked weekly (links-weekly.yml).
       # .claude/skills is a symlink to .agents/skills; checking it twice would
-      # resolve relative links from the wrong directory.
+      # resolve relative links from the wrong directory. Raw reviewer reports are
+      # verbatim quotes, kept unchanged, so links they quote aren't checked.
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           fail: true
           args: >-
             --offline --no-progress --include-fragments --hidden
             --exclude-path '\.claude/skills' --exclude-path '\.git/' --exclude-path '\.venv'
+            --exclude-path 'docs/reviews/.*/raw/'
             './**/*.md'
       # Canary: the same offline check must reject a broken internal link.
       - name: Write canary
@@ -188,9 +190,10 @@ jobs:
           persist-credentials: false
       # Checks dependencies added or changed by the PR: permissive licenses only,
       # and no high-severity known vulnerabilities. Pillow declares MIT-CMU.
-      # Known follow-ups (issue #1), to decide with the package metadata in hand
-      # when a PR changes them rather than allowlisting in advance: the `gpu`
-      # extra pulls nvidia-* packages under NVIDIA's proprietary license, and
+      # NVIDIA's CUDA runtime packages (the `gpu` extra's CUDA 12 set and the
+      # `docling` extra's CUDA 13 set, via PyTorch) are under NVIDIA's proprietary
+      # license; the owner allowed them by name, not the license itself (issue #1,
+      # 2026-12-08). A new NVIDIA package needs its own entry. Still open (issue #1):
       # pypdfium2 bundles data files under CC-BY-4.0.
       - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
@@ -199,6 +202,20 @@ jobs:
           allow-licenses: >-
             Apache-2.0, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, PSF-2.0, Python-2.0,
             MPL-2.0, Unlicense, 0BSD, CC0-1.0, Zlib, MIT-CMU
+          allow-dependencies-licenses: >-
+            pkg:pypi/cuda-bindings, pkg:pypi/cuda-pathfinder, pkg:pypi/cuda-toolkit,
+            pkg:pypi/nvidia-cublas, pkg:pypi/nvidia-cublas-cu12, pkg:pypi/nvidia-cuda-cccl,
+            pkg:pypi/nvidia-cuda-cccl-cu12, pkg:pypi/nvidia-cuda-cupti,
+            pkg:pypi/nvidia-cuda-cupti-cu12, pkg:pypi/nvidia-cuda-nvrtc,
+            pkg:pypi/nvidia-cuda-nvrtc-cu12, pkg:pypi/nvidia-cuda-runtime,
+            pkg:pypi/nvidia-cuda-runtime-cu12, pkg:pypi/nvidia-cudnn-cu12,
+            pkg:pypi/nvidia-cudnn-cu13, pkg:pypi/nvidia-cufft, pkg:pypi/nvidia-cufft-cu12,
+            pkg:pypi/nvidia-cufile, pkg:pypi/nvidia-cufile-cu12, pkg:pypi/nvidia-curand-cu12,
+            pkg:pypi/nvidia-cusolver, pkg:pypi/nvidia-cusolver-cu12, pkg:pypi/nvidia-cusparse,
+            pkg:pypi/nvidia-cusparse-cu12, pkg:pypi/nvidia-cusparselt-cu12,
+            pkg:pypi/nvidia-cusparselt-cu13, pkg:pypi/nvidia-nccl-cu12, pkg:pypi/nvidia-nccl-cu13,
+            pkg:pypi/nvidia-nvjitlink, pkg:pypi/nvidia-nvjitlink-cu12,
+            pkg:pypi/nvidia-nvshmem-cu13, pkg:pypi/nvidia-nvtx, pkg:pypi/nvidia-nvtx-cu12
 
   # Every job must succeed; a skipped job fails the gate. The only exception is
   # `licenses` on main itself (see .github/scripts/ci_gate.py and its tests).
