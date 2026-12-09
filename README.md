@@ -135,7 +135,7 @@ second line
 
 Docling's text output puts each block on its own line (a whole paragraph is one line), and includes page headers and footers as Paddle reads them. A table's cells are joined by spaces, one row per line.
 
-**Markdown** (`--format markdown`, Docling): a `<!-- page N -->` line before each page, then that page as Markdown, rendered by docling-core. Headings, lists and tables come out as Markdown; italic titles the model marks keep their `*asterisks*`. A page cut off before anything could be read has only its marker.
+**Markdown** (`--format markdown`, Docling): a `<!-- page N -->` line before each page, then that page as Markdown, rendered by docling-core. Headings, lists and tables come out as Markdown; italic titles the model marks keep their `*asterisks*`. A page with nothing that could be read, or one docling-core couldn't render, has only its marker; the run names it on stderr.
 
 **HTML** (`--format html`, Docling): one document, with each page in a `<section data-page="N">`.
 
@@ -176,8 +176,8 @@ Docling's text output puts each block on its own line (a whole paragraph is one 
 | `model_revision` | string | The Hugging Face commit of the model, pinned in scanscribe |
 | `pages` | array | Every source page, in order |
 | `pages[].number` | integer | The source page number, from 1 |
-| `pages[].truncated` | boolean | Generation hit the cap of 8,192 tokens; the page's blocks may be incomplete |
-| `pages[].decode_error` | boolean | The model's output stayed under the cap but couldn't be read; the page has no blocks |
+| `pages[].truncated` | boolean | Generation hit the cap of 8,192 tokens; the page's blocks may be incomplete, or empty when the cut-off output couldn't be read |
+| `pages[].decode_error` | boolean | The model's output stayed under the cap but couldn't be decoded; the page has no blocks |
 | `pages[].blocks` | array | The page's blocks in reading order, page headers and footers included; empty when nothing could be read |
 | `blocks[].page` | integer | The page number again, so a flat list of blocks still carries it |
 | `blocks[].order` | integer | Reading-order index within the page, from 0 |

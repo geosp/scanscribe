@@ -24,15 +24,17 @@ downstream tools.
 
 - [x] 1.1 Fill each page's `markdown` and `html` in the Docling adapter: render the decoded page
   with docling-core, page headers and footers included, and keep only the fragment inside
-  `<body>` for `html` (D2, notes.md#d2). A render failure makes the page a `decode_error`, as any
-  error reading the decoded page does. Verify: fake-Docling tests that both strings reach the
-  page's `PageResult` and that a render failure is a `decode_error`.
+  `<body>` for `html` (D2, notes.md#d2). A page that decodes but won't render keeps its blocks,
+  with `markdown` and `html` left `None`, and a Markdown or HTML run names it on stderr (impl
+  review F134). Verify: fake-Docling tests that both strings reach the page's `PageResult` and
+  that a render failure keeps the blocks.
 - [x] 1.2 Extend `export_document` in `output.py` with markdown, json and html (D3), using each
   page's `markdown` and `html` from `docling-core` and page markers between pages (R7, syntax in
   notes.md#d2). JSON follows the shape frozen in phase 01 (notes.md#d2), with each block's page
   number. A page whose `markdown` or `html` is `None` exports as its page marker only (R8).
   Verify: golden tests on fake results, including a paragraphs-only page that gains no
-  structure (R8); a test, skipped without `docling-core`, that decodes a hand-written
+  structure (R8); a test, gated with the model tests on `SCANSCRIBE_MODEL_TESTS=1` because R9's
+  session-end check fails any other run that imports docling-core, that decodes a hand-written
   paragraphs-only DocLang page through the adapter's `decode` with the real `docling-core` and
   checks its Markdown and HTML gain no heading, table or box (R8), run once in a `docling`
   environment.

@@ -116,8 +116,8 @@ What the Markdown still contains, which the skill must handle:
   text. They are emphasis, not structure.
 - **Headings all at one level.** Granite Docling gives every heading level 1 (written as `##`
   by docling-core), so the chapter's heading hierarchy must still be inferred.
-- **Pages cut off or unreadable.** Such a page has its marker and little or no text, and the run
-  printed a line about it on stderr; check those pages in the source.
+- **Pages cut off, unreadable or unrendered.** Such a page has its marker and little or no text,
+  and the run printed a line about it on stderr; check those pages in the source.
 
 The JSON format suits tools that need each block's kind, reading order or box on the page; a
 study guide needs the Markdown.

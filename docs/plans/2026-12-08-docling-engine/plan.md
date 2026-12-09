@@ -475,3 +475,9 @@ None.
   if it offers Docling; a Paddle-only one keeps its two-extra rule. `hf cache rm`, not deleting the
   model's folder, removes the weights. ADR-0004's consequence, Rollout and task 2.1 follow
   (notes.md#downstream). No requirement or decision changes.
+- 2026-12-09 · phase 03 impl review (F134, F135, F140) · A page that decodes but won't render keeps
+  its blocks, with `markdown` and `html` `None` (it was a `decode_error`), and the HTML body tag
+  may carry attributes; Markdown and HTML runs name such a page on stderr, beside R18's lines. The
+  real-docling-core tests run with the model tests, since R9's check fails any other run that
+  imports docling-core. The Ctrl-C stub and `pages_never_read` move in phase 03 change no
+  assertion (R1). No requirement or decision changes.

@@ -75,8 +75,10 @@ PageResult
   truncated: bool             generation hit the token cap (D6)
   decode_error: bool          the output stayed under the cap but would not decode (R23)
   markdown: str | None        this page rendered by docling-core, headers and footers included;
-                              None for engines without it and for decode_error pages
-  html: str | None            the same, as the fragment inside docling-core's <body>
+                              None for engines without it, for decode_error pages and
+                              for a page docling-core decoded but couldn't render
+  html: str | None            the same, as the fragment inside docling-core's <body>,
+                              whose tag may carry attributes
 Block
   kind: BlockKind             heading | paragraph | list_item | table | equation | caption
                               | footnote | page_header | page_footer | picture
@@ -110,8 +112,8 @@ own line before each page. HTML wraps each page in `<section data-page="N">`. A 
 Rendering, checked on 2026-12-08 against docling-core 2.110.0 with a self-made document:
 
 - `export_to_markdown()` and `export_to_html()` render only the body layer by default, dropping
-  page headers and footers. The adapter passes `included_content_layers=set(ContentLayer)` so both
-  match the blocks and the text format (D3).
+  page headers and footers. The adapter passes `{ContentLayer.BODY, ContentLayer.FURNITURE}`, the
+  set `blocks_from` reads, so both match the blocks and the text format (D3).
 - `export_to_html()` returns a whole document: `<!DOCTYPE>`, a `<head>` with a stylesheet, then
   `<body><div class='page'>…</div></body>`. The adapter keeps what lies inside `<body>`; the
   exporter wraps it in the page's `<section>` and writes one document head.
