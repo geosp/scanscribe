@@ -7,6 +7,7 @@ tests need no real OCR.
 
 from __future__ import annotations
 
+import os
 import random
 import sys
 import types
@@ -351,6 +352,8 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     Fakes are removed after each test, so anything left in `sys.modules` is real. This sets the
     exit status instead of asserting, which pytest would report as an internal error.
     """
+    if os.environ.get("SCANSCRIBE_MODEL_TESTS") == "1":
+        return  # The real-model tests import the Docling stack on purpose (tests/test_model.py).
     leaked = sorted(name for name in ENGINE_PACKAGES if sys.modules.get(name) is not None)
     if leaked:
         reporter = session.config.pluginmanager.get_plugin("terminalreporter")

@@ -142,3 +142,25 @@ The two text outputs are byte-identical. The converter is not better by D4's thr
 | Cached model, `HF_HUB_OFFLINE=1`, network cut (`unshare -rn`) | `prototype.py set/pages.pdf --device cuda` | exit 0; output byte-identical to the online run (R12) |
 | Cached model, network cut, `HF_HUB_OFFLINE` unset | same, one page | exit 0: with a commit-pinned revision, Transformers falls back to the cache |
 | Empty cache (`HF_HOME` empty), `HF_HUB_OFFLINE=1` | same, one page | exit 1, `OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.` Phase 02 maps this to R21's one line |
+
+## Phase 02 task 5.1: real-model tests and Paddle unchanged
+
+**Model tests** ([tests/test_model.py](../../../tests/test_model.py), marked `model`, skipped unless `SCANSCRIBE_MODEL_TESTS=1`): in a `uv sync --locked --extra docling` environment on `gpu:0` (RTX 3060 12 GB), with the model in the Hugging Face cache, all 3 pass in 20 s.
+
+| Test | Pages | Result |
+| --- | --- | --- |
+| Text through `extract` and `export_document` | `page01.png`, `page03.png` | both pages read, unflagged, ≤ 2% of truth words missing |
+| Token cap lowered to 24 | same | both pages `truncated`, the run goes on (R11) |
+| CLI with `HF_HUB_OFFLINE=1` under `unshare -rn` (no network) | same | exit 0, empty stdout, 2 pages written (R12) |
+
+```bash
+UV_PROJECT_ENVIRONMENT=<env> uv sync --locked --extra docling
+SCANSCRIBE_MODEL_TESTS=1 <env>/bin/python -m pytest tests/test_model.py
+```
+
+**Paddle unchanged (R1):** today's code, each extra in its own environment, on `set/` and `set/pages.pdf`, compared with `cmp` against the phase 01 baselines.
+
+| Extra | Device | Folder | PDF |
+| --- | --- | --- | --- |
+| `gpu` | `gpu:0` | byte-identical | byte-identical |
+| `cpu` | `cpu` | byte-identical | byte-identical |

@@ -100,3 +100,6 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 # tests/test_ci_gate.py imports the CI gate script directly.
 pythonpath = [".github/scripts"]
+markers = [
+    "model: needs the docling extra, an NVIDIA GPU and the cached model; runs only with SCANSCRIBE_MODEL_TESTS=1",
+]
