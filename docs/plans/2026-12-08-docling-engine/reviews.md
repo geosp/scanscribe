@@ -105,3 +105,33 @@ Reviewers: fresh reader ✅ · codebase fit ✅ · zoom out ✅ (commit aee415b,
 
 Round 3 fixes applied as proposed by the owner, 2026-12-08. Every reviewer completed and no Blocker
 or Major is open: `design_review` is `passed` on the plan and every phase.
+
+## 2026-12-08 · impl-review · phase 01 · round 1 · changes-requested
+Diff base: 08963f7 (phase base) .. 93bd539 (frozen). Reviewers: contract ✅ · failure and retry ✅ · scope and composition ✅ (told not to open docs/reviews/ or reviews.md; summary in docs/reviews/2026-12-08-docling-engine/impl-review-phase-01-round-01.md; reports in raw/, all saved by save-report).
+
+| ID | Sev | Lens | Concerns | Finding | Resolution |
+| --- | --- | --- | --- | --- | --- |
+| F84 | Major | contract, failure | Task 2.1, R1 | `set/pages.pdf` is gitignored (`*.pdf`) and not committed; README says it is and its `cmp` check fails on a clean checkout | open |
+| F85 | Major | scope | Task 2.5, R1 | Folder baselines depend on PNGs regenerated from system fonts; a font update breaks R1's byte check without a code change | open |
+| F86 | Major | contract, scope | R15 | Inserted-word rate counts alignment insertions; a reorder counts, an invented substitute word ("eleven" for "seven") and extra pages don't | open |
+| F87 | Major | scope | R20 | Repeat check is per line, but Docling writes a paragraph per line; a loop inside one paragraph scores 0 | open |
+| F88 | Major | all three | D2, R23 | Prototype, converter, `score.py` and `check_score.py` ignore `decode_error`; an undecodable page looks empty, with no stderr line | open |
+| F89 | Major | contract, scope | R16 | Equation score counts equation blocks per page without matching content | open |
+| F90 | Major | failure | R17 | `measure.py` prints a normal row for a failed run; the exit code goes only to stderr | open |
+| F91 | Nit | contract | D8 | `prototype.py --device` accepts `cpu` | open |
+| F92 | Nit | contract, failure, scope | R11, R23 | Only `ValueError` is caught and `blocks_from` sits outside the `try`; another error ends the run | open |
+| F93 | Nit | contract | D2 | `KINDS` drops unmapped labels (`code`, `reference`, `checkbox_*`), losing their text | open |
+| F94 | Nit | contract | D3 | Prototype, converter and `check_score.py` rebuild the text format by hand instead of `format_pages` | open |
+| F95 | Nit | contract | R17 | Cold load stops before the render in the prototype, after it for Paddle | open |
+| F96 | Nit | contract, failure, scope | R17 | Peak RAM from `RUSAGE_CHILDREN` includes nvidia-smi and misses unreaped grandchildren; docstring says "largest process in the tree" | open |
+| F97 | Nit | contract | Task 2.3 | `check_score.py` doesn't check CER, `inserted_rate` or per-page rates under errors | open |
+| F98 | Nit | contract | Task 2.1 | `make_pages.py` copies the 2026-11-16 sentences and fonts; `score.py` rewrites rather than extends the old scorer | open |
+| F99 | Nit | contract | R1 | Baselines lack a trailing newline; unclear they match the CLI's `-o` output | open |
+| F100 | Nit | failure | Task 3.1 | Prototype saves nothing until the end and writes three files non-atomically; `make_pages.py` doesn't clear its folder | open |
+| F101 | Nit | failure | R17 | `measure.py` blocks while a grandchild holds stderr; overlapping runs share output paths | open |
+| F102 | Nit | scope | D6 | Worst case measured with an unrecorded batch size; a 4-page batch with one capped page not measured | open |
+| F103 | Nit | scope | D6, R17 | Route per page not recorded; real pages may split batches by route and lower the rate | open |
+| F104 | Nit | scope | R16 | Footnote word pool rebuilt per truth footnote, so two footnotes can claim the same words | open |
+| F105 | Nit | scope | R15, R20 | A repeated `--- Page N ---` marker overwrites the earlier page in `split_text_output` | open |
+| F106 | Nit | scope | R16 | One output table can match several truth tables | open |
+| F107 | Nit | scope | R17 | VRAM peak is sampled every 0.2 s, a lower bound | open |
