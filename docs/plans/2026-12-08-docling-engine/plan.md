@@ -18,13 +18,11 @@ PaddleOCR, which returns flat text. Paddle stays the default and unchanged (R1).
   It needs an NVIDIA GPU (R22); its `docling` extra never installs beside Paddle's extras (D5).
 - `--format text` (default) works with both; `markdown|json|html` with Docling only (R5).
 - Runs offline once cached (R12, R21), in batches of 4 pages; a cancel waits for the batch (D6).
-- New API (`extract`, `export_document`, D1 to D3), experimental until phase 04 passed; under
-  semver from `v0.3.0` (D9). ADR-0004 records it (D11).
+- New API (`extract`, `export_document`, D1 to D3), under semver from `v0.3.0` (D9, D11).
 
 Phase 01 benchmarks a self-made page set and checks VRAM and speed (R17); 02 adds the engine with
 text output; 03 the structured formats; 04 scores Docling (R14 to R17, R19, R20). A miss in 01
-returns the plan to `update`; one in 04 ships Docling as experimental and returns it there. Phase
-04 passed on the self-made set, so Docling ships as supported.
+returns the plan to `update`; one in 04 ships it experimental. 04 passed: Docling is supported.
 
 ```text
 open_source ─> load_engine          ─> ocr_source     ─> format_pages                       (paddle, default)
