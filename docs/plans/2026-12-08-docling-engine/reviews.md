@@ -148,3 +148,35 @@ owner's request". Overrode: `design_review: changes-requested` on the plan and p
 
 ## 2026-12-08 · done · phase 01
 Gate passed. Repository checks before closing: `uv sync --locked`, ruff, ruff format, mypy, pytest (175 passed), `sync_agents.py --check`, `check_score.py` (41 of 41). The phase changes no package code, so no manual OCR check is due; its GPU runs (`gpu:0`) are in the demo README.
+
+## 2026-12-08 · impl-review · phase 02 · round 1 · changes-requested
+Diff base: 647d1fe (phase base) .. 41302bc (frozen). Reviewers: contract ✅ · failure and retry ✅ · scope and composition ✅ (told not to open docs/reviews/ or reviews.md; summary in docs/reviews/2026-12-08-docling-engine/impl-review-phase-02-round-01.md; reports in raw/: contract and failure saved by save-report, scope re-typed after save-report refused two mistyped end snippets).
+
+| ID | Sev | Lens | Concerns | Finding | Resolution |
+| --- | --- | --- | --- | --- | --- |
+| F108 | Major | contract; failure, scope (Nit) | D6, R11, R23 | Batch padding and end-of-text stripping are tested only with a fake that pads before the tokens and has pad ≠ eos; a batch with one capped page and one short page was never run on the real model | open |
+| F109 | Nit | all three | R21 | Every `OSError` from `from_pretrained` becomes the "not in the local cache" line, including a full disk or unwritable cache during the first download | open |
+| F110 | Nit | failure | R3 | Partial installs miss the R3 hint: torchvision is imported lazily by Transformers; a broken torch raises `OSError`; an old docling_core is told to install | open |
+| F111 | Nit | all three | D8, R22 | `startswith("gpu")` lets `gpu` and `gpux` through to exit 1 instead of 2; bare `gpu`, which Paddle accepts, is rejected | open |
+| F112 | Nit | all three | R9 | `SCANSCRIBE_MODEL_TESTS=1` turns off the whole session leak check, Paddle included | open |
+| F113 | Nit | contract, scope | R10, task 2.2 | R10's scenario (two `extract` calls, one build) is split across two tests; `FakeDocumentFactory.builds` unused; fake engine has no build counter | open |
+| F114 | Nit | contract, scope | R21, R22 | R21 and R22 scenario 1 are tested at loader level only, not through `run()` (exit 1, one line, no output) | open |
+| F115 | Nit | contract | R3 | R3 scenario 2 uses a fake factory instead of `no_paddle` with the real `load_engine` | open |
+| F116 | Nit | contract | D2 | `set(ContentLayer)` includes background, invisible and notes in the installed docling-core, not just body and furniture (verified) | open |
+| F117 | Nit | all three | D1, R13 | `extract_source` doesn't check `batch_size >= 1` or that `read_pages` returns one result per page with matching numbers; repeated numbers collapse in the adapter | open |
+| F118 | Nit | contract | R18 | `_report_flags` uses `elif`; a third-party result with both flags gets one line | open |
+| F119 | Nit | failure | R18 | Flag lines print after `write_atomic`; a stop in that window leaves truncated pages unreported | open |
+| F120 | Nit | contract | D3 | D3 says an exception "closes the source"; `extract_source` leaves that to `extract` and the CLI | open |
+| F121 | Nit | contract | R1 | The diff renames and parametrizes an existing test; R1 says only the pinned lists gain entries | open |
+| F122 | Nit | contract | R12 | Without `unshare` the offline model test runs with the network up and still passes | open |
+| F123 | Nit | contract | tracking | `plan.md` Phases table shows phase 02 at 0/12 | open |
+| F124 | Nit | contract | task 3.1 | `_forget_adapter` duplicated; `fake_docling` and `no_docling` live in a test file, not conftest | open |
+| F125 | Nit | contract | task 3.3 | The `PdfSource.close` spy is copied three times | open |
+| F126 | Nit | contract | D1, R3 | `load_document_engine` repeats `load_engine`'s sequence and already matches module names differently | open |
+| F127 | Nit | contract | D8 | `resolve_device` duplicated between the adapters | open |
+| F128 | Nit | failure | R21, R22 | With the real loader, `Using device:` precedes the R21 error line | open |
+| F129 | Nit | failure | ADR-0002 | `redirect_stdout` is process-wide; threads in one process could restore the wrong stream | open |
+| F130 | Nit | failure | R22 | A visible but full GPU fails with a raw CUDA out-of-memory line | open |
+| F131 | Nit | failure | R13 | SIGKILL during `write_atomic` leaves an orphan temp file (predates the diff) | open |
+| F132 | Nit | scope | R18, R11 | Flags and "the run goes on" tested only within one batch, not across a batch boundary | open |
+| F133 | Nit | scope | R13 | The page-2 failure test uses `batch_size=1`, not the shipped 4 | open |
