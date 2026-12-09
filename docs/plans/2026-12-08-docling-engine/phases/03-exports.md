@@ -52,7 +52,7 @@ downstream tools.
   its device noted.
 - [x] 2.2 Document the JSON schema (`schema_version: 1`) in the README. Verify: one export from a
   self-made page validated against it by hand.
-- [ ] 2.3 Add `CHANGELOG.md` with an Unreleased entry for this change, and a decision-log line for
+- [x] 2.3 Add `CHANGELOG.md` with an Unreleased entry for this change, and a decision-log line for
   `--format` and the JSON contract. Verify: links resolve.
 - [ ] 2.4 Add `docs/integration.md`: what `scanscribe-mcp` and `mx-knowledge` call, which uv
   settings they must copy (ADR-0003), one job per process, and which format `study-book-chapter`
