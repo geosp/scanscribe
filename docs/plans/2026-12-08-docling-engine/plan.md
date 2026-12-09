@@ -3,7 +3,7 @@ title: Granite Docling 500M as a second, selectable engine
 status: in-progress
 created: 2026-12-08
 updated: 2026-12-08
-design_review: { status: changes-requested, rounds: 3, last: 2026-12-08 }
+design_review: { status: waived, rounds: 3, last: 2026-12-08 }
 approved: 2026-12-08
 adr_review: null
 ---
@@ -437,7 +437,7 @@ None.
 | Phase | Title | Delivers | Status | Tasks |
 | --- | --- | --- | --- | --- |
 | 01 | Prototype and benchmark kit | (evidence for D4, D6, D7, R17) | done | 9/9 |
-| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | in-progress | 12/12 |
+| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | done | 12/12 |
 | 03 | Structured exports and docs | R5–R8 | approved | 0/7 |
 | 04 | Evaluation and release | R14–R17, R19, R20 | approved | 0/9 |
 

@@ -186,3 +186,16 @@ test then fails (12 reverts). Suite: 268 passed, 4 skipped; with `SCANSCRIBE_MOD
 `gpu:0` (RTX 3060), 272 passed. Every reviewer completed and no Blocker or Major is open:
 `impl_review` is `passed`. F111 and F117 change D8 and D1, so the plan and phase 02 are back to
 `design_review: changes-requested`.
+
+## 2026-12-08 · design-review waived · plan and phase 02 (D8 and D1 changes)
+The phase 02 impl review fixes F111 and F117 changed D8 (`gpu` means `gpu:0`; any other device name
+is a usage error) and D1 (`extract_source` refuses a batch size below 1 and an engine that returns the
+wrong pages). The owner waived a new design review and a second impl-review round (only one Major,
+F108, was raised and it is fixed and pinned by a test). Overrode: `design_review: changes-requested`
+on the plan and phase 02.
+
+## 2026-12-08 · done · phase 02
+Gate passed. Repository checks before closing: `uv sync --locked`, ruff, ruff format, mypy, pytest
+(268 passed, 4 skipped), `sync_agents.py --check`. Model tests on `gpu:0` (RTX 3060) pass. Manual OCR
+check: a 7-page sample of a scanned Spanish book through `--engine docling` on `gpu:0`, recorded in
+the demo README in general terms only; it found a Transformers warning on stderr, fixed in `faec7f6`.
