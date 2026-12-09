@@ -6,7 +6,7 @@ branch: feat/19-docling-exports
 base: 8e4c97538b96692f459c5c40d03a7a88cd0f80fe
 delivers: [R5, R6, R7, R8]
 design_review: { status: passed, rounds: 3, last: 2026-12-08 }
-impl_review: { status: none, rounds: 0, last: null }
+impl_review: { status: changes-requested, rounds: 1, last: 2026-12-09 }
 approved: 2026-12-08
 ---
 
