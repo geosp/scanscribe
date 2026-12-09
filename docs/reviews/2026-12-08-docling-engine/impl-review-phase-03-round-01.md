@@ -39,6 +39,13 @@ F134 to F152 are in [the plan's reviews.md](../../plans/2026-12-08-docling-engin
 FAIL as reviewed: 1 Major (F134) is open (docs/reviews/README.md rule 5: every Major fixed or
 contested before a PASS).
 
+After the round, the owner asked for every proposed fix and for the rest to be accepted. F134 and
+8 Nits are fixed in `1b25fb3` (code and tests) and `faeeefc` (plan and docs). Each code fix's
+test failed before the fix and again with the fix reverted. 10 Nits are accepted with the reasons
+in `reviews.md`. The suite passes (310 passed, 6 skipped), and the real-model tests, including the
+real-docling-core R8 and header-and-footer tests, pass on `gpu:0`. `impl_review` is `passed`; no
+second round, since the one Major is fixed and pinned by its tests.
+
 ## Open items
 
-All findings are open until the owner decides on fixes.
+None.
