@@ -436,7 +436,7 @@ None.
 | Phase | Title | Delivers | Status | Tasks |
 | --- | --- | --- | --- | --- |
 | 01 | Prototype and benchmark kit | (evidence for D4, D6, D7, R17) | done | 9/9 |
-| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | approved | 0/12 |
+| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | in-progress | 0/12 |
 | 03 | Structured exports and docs | R5–R8 | approved | 0/7 |
 | 04 | Evaluation and release | R14–R17, R19, R20 | approved | 0/9 |
 
