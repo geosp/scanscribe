@@ -20,7 +20,14 @@ from scanscribe.engine import (
     load_document_engine,
     load_engine,
 )
-from scanscribe.output import default_output_path, export_document, format_pages, write_atomic
+from scanscribe.output import (
+    FORMATS,
+    SUFFIXES,
+    default_output_path,
+    export_document,
+    format_pages,
+    write_atomic,
+)
 from scanscribe.pages import is_page_name, open_source
 from scanscribe.results import DocumentResult
 
@@ -69,7 +76,10 @@ def build_parser() -> argparse.ArgumentParser:
         "-o",
         "--output",
         type=Path,
-        help="output text file (default: next to the input, named after it, ending in .txt)",
+        help=(
+            "output file (default: next to the input, named after it, ending in .txt, .md, "
+            ".json or .html by --format)"
+        ),
     )
     parser.add_argument("--lang", default=DEFAULT_LANG, help="OCR language (default: en)")
     parser.add_argument(
@@ -98,6 +108,15 @@ def build_parser() -> argparse.ArgumentParser:
             "detects the language itself, reads whole pages) (default: paddle)"
         ),
     )
+    parser.add_argument(
+        "--format",
+        choices=FORMATS,
+        default="text",
+        help=(
+            "output format: text (page-marked), or markdown, json or html, which need "
+            "--engine docling (default: text)"
+        ),
+    )
     return parser
 
 
@@ -106,8 +125,10 @@ _GPU_DEVICE = re.compile(r"gpu(:\d+)?")
 
 
 def check_engine_options(args: argparse.Namespace) -> None:
-    """Reject options the Docling engine can't honor, before it loads (docling plan R4, R22)."""
+    """Reject options the chosen engine can't honor, before it loads (docling plan R4, R5, R22)."""
     if args.engine != "docling":
+        if args.format != "text":
+            raise UsageError(f"--format {args.format} needs --engine docling")
         return
     if args.columns > 1:
         raise UsageError("--engine docling reads whole pages in reading order; drop --columns")
@@ -117,26 +138,27 @@ def check_engine_options(args: argparse.Namespace) -> None:
         raise UsageError(f"--engine docling runs only on an NVIDIA GPU; got --device {args.device}")
 
 
-def resolve_output(input_path: Path, output: Path | None) -> Path:
+def resolve_output(input_path: Path, output: Path | None, format: str = "text") -> Path:
     """Check the input and output paths before any page is read (R10).
 
-    Returns the output path; raises `UsageError` for a missing input, an output that is a
+    Returns the output path, by default named after the input with the format's suffix
+    (docling plan R6); raises `UsageError` for a missing input, an output that is a
     directory, an output directory that is missing or not writable, an output that is the input,
     or an output inside a folder input whose name would be listed as a page. A path that can't
     be checked at all (no permission to look, a symlink loop) is a usage error too, never a
     traceback (R12).
     """
     try:
-        return _check_paths(input_path, output)
+        return _check_paths(input_path, output, format)
     except (OSError, RuntimeError) as exc:
         raise UsageError(f"cannot check path: {exc}") from exc
 
 
-def _check_paths(input_path: Path, output: Path | None) -> Path:
+def _check_paths(input_path: Path, output: Path | None, format: str) -> Path:
     if not input_path.exists():
         raise UsageError(f"input not found: {input_path}")
     if output is None:
-        output = default_output_path(input_path)
+        output = default_output_path(input_path, SUFFIXES[format])
     if output.is_dir():
         raise UsageError(f"output is a directory: {output}")
     directory = output.parent
@@ -168,9 +190,19 @@ def _report_page(number: int, _total: int) -> None:
     _progress(f"Processing page {number}...")
 
 
-def _report_flags(result: DocumentResult) -> None:
-    """One stderr line per truncated or undecodable page (docling plan R18)."""
+def _report_flags(result: DocumentResult, format: str = "text") -> None:
+    """One stderr line per truncated, undecodable or unrendered page (docling plan R18).
+
+    A page with text but no rendering is named only for the formats that use the rendering:
+    in Markdown and HTML it has only its page marker (impl review F134).
+    """
     for page in result.pages:
+        rendered = {"markdown": page.markdown, "html": page.html}
+        if format in rendered and page.blocks and rendered[format] is None:
+            _progress(
+                f"Page {page.number} could not be rendered as {format}; "
+                "it has only its page marker."
+            )
         if page.truncated:
             _progress(
                 f"Page {page.number} was cut off at the token cap; its text may be incomplete."
@@ -195,10 +227,10 @@ def convert(
         with open_source(args.input, args.dpi, 1) as source:
             document_engine = document_engine_factory(args.device)
             result = extract_source(source, document_engine, on_page=_report_page)
-        text = export_document(result, "text")
+        text = export_document(result, args.format)
         write_atomic(output, text)
-        _report_flags(result)
-        _progress(f"Extracted text written to {output}")
+        _report_flags(result, args.format)
+        _progress(f"Extracted {args.format} written to {output}")
         return
     with open_source(args.input, args.dpi, args.columns) as source:
         try:
@@ -272,7 +304,7 @@ def _run(
         args = parser.parse_args(argv)
         try:
             check_engine_options(args)
-            output = resolve_output(args.input, args.output)
+            output = resolve_output(args.input, args.output, args.format)
         except UsageError as exc:
             parser.error(str(exc))
     except SystemExit as exc:

@@ -33,7 +33,7 @@ This ADR supersedes ADR-0001 and amends ADR-0002.
 - The import rule of ADR-0001 holds for both engines, and a session-end test check covers PyTorch, Transformers and docling-core as well as Paddle.
 - Library callers that rely on semver must not depend on names in `scanscribe.EXPERIMENTAL`; removing a name from that set is the decision that brings it under semver.
 - Cancellation with Docling can wait for the batch in flight; a batch takes as long as its slowest page (105 s for 4 pages forced to the token cap in phase 01).
-- Downstream projects such as `scanscribe-mcp` copy the three-extra `conflicts` rule when they adopt a tag that has it (ADR-0003).
+- A downstream project such as `scanscribe-mcp` that offers Docling adds its own `docling` extra and lists all three extras in its `conflicts` rule; one that stays on Paddle keeps its two-extra rule (ADR-0003).
 
 ## Outcome
 

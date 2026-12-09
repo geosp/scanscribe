@@ -11,6 +11,7 @@ import contextlib
 import enum
 import os
 import random
+import re
 import sys
 import types
 from collections.abc import Callable, Iterator, Sequence
@@ -25,6 +26,7 @@ from numpy.typing import NDArray
 from PIL import Image
 
 import scanscribe
+from scanscribe import cli
 from scanscribe.engine import PageImage
 from scanscribe.results import Block, PageResult
 
@@ -193,6 +195,29 @@ def make_factory() -> Callable[..., FakeFactory]:
     return make
 
 
+@pytest.fixture
+def pages_never_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fails the run if it reads any page: usage errors come first (R10; docling plan R5)."""
+
+    def fail(*args: object) -> None:
+        raise AssertionError("a page was read before the usage error")
+
+    monkeypatch.setattr(cli, "open_source", fail)
+
+
+# --- No invented structure (docling plan R8) ---------------------------------------------
+
+_MARKDOWN_STRUCTURE = re.compile(r"^\s*(#|\||=+\s*$|-{3,}\s*$|[-*+]\s|\d+\.\s)", re.MULTILINE)
+"""A Markdown line that opens a heading, table, setext underline, rule or list item."""
+_HTML_STRUCTURE = re.compile(r"<(h[1-6]|table|thead|tbody|tr|th|td|ul|ol|li|img|figure|pre)\b")
+
+
+def assert_no_invented_structure(markdown: str, html: str) -> None:
+    """Neither rendering has a heading, table, list, picture or code block (R8)."""
+    assert _MARKDOWN_STRUCTURE.search(markdown) is None, markdown
+    assert _HTML_STRUCTURE.search(html) is None, html
+
+
 # --- Fake Docling engine (docling plan, phase 02) ------------------------------------------
 
 
@@ -201,7 +226,8 @@ class FakeDocumentEngine:
     """A `DocumentEngine` that reads colors instead of text, a batch at a time.
 
     By default each page becomes one paragraph block naming the palette color nearest to its
-    center pixel, as `FakeEngine` does. `blocks` scripts a page's blocks by page number;
+    center pixel, as `FakeEngine` does, with that name as its Markdown and as an HTML `<p>`.
+    `blocks` scripts a page's blocks by page number, without Markdown or HTML;
     `truncate` and `decode_errors` flag pages (R11, R23); `fail_on_batch` makes the Nth
     `read_pages` call (1-based) raise `error`. `batches` records the page numbers of each call.
     """
@@ -223,6 +249,7 @@ class FakeDocumentEngine:
             raise self.error
         results = []
         for number, image in pages:
+            markdown = html = None
             if number in self.truncate or number in self.decode_errors:
                 blocks: tuple[Block, ...] = ()
             elif number in self.blocks:
@@ -231,12 +258,15 @@ class FakeDocumentEngine:
                 height, width = image.shape[:2]
                 color = nearest_color(image[height // 2, width // 2])
                 blocks = (Block(kind="paragraph", text=color, order=0),)
+                markdown, html = color, f"<p>{color}</p>"
             results.append(
                 PageResult(
                     number=number,
                     blocks=blocks,
                     truncated=number in self.truncate,
                     decode_error=number in self.decode_errors,
+                    markdown=markdown,
+                    html=html,
                 )
             )
         return results
@@ -368,6 +398,12 @@ class FakeDocling:
     """Colors whose output the decoder rejects with ValueError."""
     crash: set[str] = field(default_factory=set)
     """Colors whose decoded document raises KeyError while its items are read."""
+    render_fail: set[str] = field(default_factory=set)
+    """Colors whose decoded document raises ValueError while rendered as Markdown."""
+    no_body: set[str] = field(default_factory=set)
+    body_attributes: set[str] = field(default_factory=set)
+    """Colors whose rendered HTML opens the body with attributes, `<body class='doc'>`."""
+    """Colors whose rendered HTML has no `<body>`."""
     tokenizer_pad: int | None = PAD
     """The tokenizer's `pad_token_id`."""
     filler: int = PAD
@@ -560,6 +596,22 @@ def _docling_modules(state: FakeDocling) -> dict[str, types.ModuleType]:
             yield item("code", "x = 1", prov=[]), 1
             yield item("picture", "", prov=[]), 1
             yield item("text", self.color, prov=[]), 1
+
+        def export_to_markdown(self, included_content_layers: set[FakeContentLayer]) -> str:
+            assert included_content_layers == {FakeContentLayer.BODY, FakeContentLayer.FURNITURE}
+            if self.color in state.render_fail:
+                raise ValueError("cannot render")
+            return f"x = 1\n\n<!-- image -->\n\n{self.color}"
+
+        def export_to_html(self, included_content_layers: set[FakeContentLayer]) -> str:
+            # docling-core 2.110.0 renders a whole document; the adapter keeps the body.
+            assert included_content_layers == {FakeContentLayer.BODY, FakeContentLayer.FURNITURE}
+            page = f"<div class='page'>\n<p>{self.color}</p>\n</div>"
+            if self.color in state.no_body:
+                return page
+            head = "<!DOCTYPE html>\n<html>\n<head>\n<style>body { margin: 0 }</style>\n</head>"
+            body = "<body class='doc'>" if self.color in state.body_attributes else "<body>"
+            return f"{head}\n{body}\n{page}\n</body>\n</html>"
 
     class Deserializer:
         def deserialize_str(self, text: str) -> Doc:

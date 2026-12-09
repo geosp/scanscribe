@@ -74,8 +74,11 @@ PageResult
   blocks: tuple[Block, ...]   in reading order
   truncated: bool             generation hit the token cap (D6)
   decode_error: bool          the output stayed under the cap but would not decode (R23)
-  markdown: str | None        this page rendered by docling-core, None for engines without it
-  html: str | None            the same, as an HTML fragment
+  markdown: str | None        this page rendered by docling-core, headers and footers included;
+                              None for engines without it, for decode_error pages and
+                              for a page docling-core decoded but couldn't render
+  html: str | None            the same, as the fragment inside docling-core's <body>,
+                              whose tag may carry attributes
 Block
   kind: BlockKind             heading | paragraph | list_item | table | equation | caption
                               | footnote | page_header | page_footer | picture
@@ -103,7 +106,20 @@ The JSON format, frozen in phase 01 (task 2.2) and documented in phase 03:
 Each block repeats its page number so that a flat list of blocks still carries it (R7).
 
 Page markers (R7): the text format keeps `--- Page N ---`. Markdown puts `<!-- page N -->` on its
-own line before each page. HTML wraps each page in `<section data-page="N">`.
+own line before each page. HTML wraps each page in `<section data-page="N">`. A page whose
+`markdown` or `html` is `None` exports as its marker only (R8).
+
+Rendering, checked on 2026-12-08 against docling-core 2.110.0 with a self-made document:
+
+- `export_to_markdown()` and `export_to_html()` render only the body layer by default, dropping
+  page headers and footers. The adapter passes `{ContentLayer.BODY, ContentLayer.FURNITURE}`, the
+  set `blocks_from` reads, so both match the blocks and the text format (D3).
+- `export_to_html()` returns a whole document: `<!DOCTYPE>`, a `<head>` with a stylesheet, then
+  `<body><div class='page'>…</div></body>`. The adapter keeps what lies inside `<body>`; the
+  exporter wraps it in the page's `<section>` and writes one document head.
+- Markdown keeps the model's `*…*` around italic titles unescaped (they render as italics, not
+  structure, so R8 holds), and escapes `_` and `<`. Tables render as Markdown tables; only the text
+  format joins a table's cells with spaces.
 `truth.json` uses the same block fields, so `score.py` compares like with like. Frozen on
 2026-12-08 (phase 01 task 2.2). `truth.json` adds page fields the export doesn't have: `file`,
 `language` (`en` or `es`), `layout` (`one-column`, `two-column`, `two-column-uneven`, `table`,
@@ -133,6 +149,22 @@ Also rejected: vLLM (a serving stack, out of scope) and a hand-written DocLang p
 - Batches of 2: 0.56 pages/s, little headroom over R17.
 - A wall-clock limit per page, or a repeat check at run time: the token cap plus R20's scoring are
   enough for now.
+
+## Downstream
+
+uv settings for dependent projects, and the model cache. Checked on 2026-12-08 (phase 03 tasks
+2.1 and 2.4):
+
+- Two minimal scratch projects that depend on this checkout were locked with `uv lock`. One with
+  only `cpu` and `gpu` extras and the two-extra `conflicts` rule locked, with no PyTorch or
+  docling-core in its lock. One with `cpu`, `gpu` and `docling` extras and the three-extra rule
+  locked, and `uv sync --extra cpu --extra docling` was refused under the rule. So a dependent
+  project needs the three-extra rule only if it offers Docling (docs/integration.md).
+- With huggingface_hub 2.4.0, the model's folder
+  `~/.cache/huggingface/hub/models--ibm-granite--granite-docling-v2-500m/` holds only links; the
+  1.2 GB of weights sit in a shared store, `~/.cache/huggingface/hub/blobs/`. `hf cache rm
+  model/ibm-granite/granite-docling-v2-500m --dry-run` reported the whole 1.2 GB; deleting the
+  folder by hand would leave it.
 
 ## Thresholds
 

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import secrets
 import stat
 from pathlib import Path
 
 from scanscribe.engine import UsageError
-from scanscribe.results import DocumentResult
+from scanscribe.results import Block, DocumentResult, PageResult
 
 
 def format_pages(pages: list[list[str]]) -> str:
@@ -23,19 +24,16 @@ def format_pages(pages: list[list[str]]) -> str:
     )
 
 
-FORMATS = ("text",)
-"""The formats `export_document` writes. Phase 03 adds markdown, json and html (docling plan D3)."""
+SCHEMA_VERSION = 1
+"""The JSON format's version, frozen in phase 01 (docling plan notes.md#d2)."""
+
+_HTML_HEAD = (
+    '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n'
+    '<meta name="generator" content="scanscribe">\n</head>\n<body>'
+)
 
 
-def export_document(result: DocumentResult, format: str = "text") -> str:
-    """Write a document engine's result in one format (docling plan D3).
-
-    The text format is `format_pages` over each page's block texts in reading order, page
-    headers and footers included, one line per line of text; a block without text adds nothing.
-    Truncated and undecodable pages keep their page marker, empty. Experimental (D9).
-    """
-    if format not in FORMATS:
-        raise UsageError(f"unknown format {format!r}; choose from: {', '.join(FORMATS)}")
+def _text(result: DocumentResult) -> str:
     return format_pages(
         [
             [line for block in page.blocks if block.text for line in block.text.split("\n")]
@@ -44,16 +42,93 @@ def export_document(result: DocumentResult, format: str = "text") -> str:
     )
 
 
-def default_output_path(input_path: Path) -> Path:
-    """The output used when `-o` isn't given (R6, D5).
+def _markdown(result: DocumentResult) -> str:
+    parts = []
+    for page in result.pages:
+        parts.append(f"<!-- page {page.number} -->")
+        if page.markdown:
+            parts.append(page.markdown)
+    return "\n\n".join(parts) + "\n"
 
-    A folder's output is the sibling `<folder name>.txt`, keeping any dots in the name; a file's
-    output is the file with its suffix replaced by `.txt`.
+
+def _html(result: DocumentResult) -> str:
+    parts = [_HTML_HEAD]
+    for page in result.pages:
+        parts.append(f'<section data-page="{page.number}">')
+        if page.html:
+            parts.append(page.html)
+        parts.append("</section>")
+    parts.append("</body>\n</html>\n")
+    return "\n".join(parts)
+
+
+def _block_json(page: PageResult, block: Block) -> dict[str, object]:
+    box = block.bbox
+    return {
+        "page": page.number,
+        "order": block.order,
+        "kind": block.kind,
+        "text": block.text,
+        "level": block.level,
+        "rows": [list(row) for row in block.rows] if block.rows is not None else None,
+        "bbox": [box.left, box.top, box.right, box.bottom] if box is not None else None,
+    }
+
+
+def _json(result: DocumentResult) -> str:
+    document = {
+        "schema_version": SCHEMA_VERSION,
+        "engine": result.engine,
+        "model_revision": result.model_revision,
+        "pages": [
+            {
+                "number": page.number,
+                "truncated": page.truncated,
+                "decode_error": page.decode_error,
+                "blocks": [_block_json(page, block) for block in page.blocks],
+            }
+            for page in result.pages
+        ],
+    }
+    return json.dumps(document, ensure_ascii=False, indent=1) + "\n"
+
+
+_WRITERS = {"text": _text, "markdown": _markdown, "json": _json, "html": _html}
+
+FORMATS = tuple(_WRITERS)
+"""The formats `export_document` writes (docling plan D3, R5), in `--format`'s order."""
+
+SUFFIXES = {"text": ".txt", "markdown": ".md", "json": ".json", "html": ".html"}
+"""The default output's suffix for each format (docling plan R6)."""
+
+
+def export_document(result: DocumentResult, format: str = "text") -> str:
+    """Write a document engine's result in one format (docling plan D3, R7, R8).
+
+    - `text`: `format_pages` over each page's block texts in reading order, page headers and
+      footers included, one line per line of text; a block without text adds nothing.
+    - `markdown`: each page's engine-rendered Markdown after a `<!-- page N -->` line.
+    - `html`: one document, each page's engine-rendered HTML in a `<section data-page="N">`.
+    - `json`: schema version 1; every block carries its page number and reading order.
+
+    A page with no blocks, or no rendered Markdown or HTML (truncated, undecodable, or from an
+    engine that renders none), keeps its page marker, empty: nothing is invented. Experimental (D9).
+    """
+    if format not in FORMATS:
+        raise UsageError(f"unknown format {format!r}; choose from: {', '.join(FORMATS)}")
+    return _WRITERS[format](result)
+
+
+def default_output_path(input_path: Path, suffix: str = ".txt") -> Path:
+    """The output used when `-o` isn't given (R6, D5; docling plan R6).
+
+    A folder's output is the sibling `<folder name><suffix>`, keeping any dots in the name; a
+    file's output is the file with its suffix replaced by `suffix`.
     """
     resolved = input_path.resolve()
     if resolved.is_dir():
-        return resolved.parent / (resolved.name + ".txt")
-    return input_path.with_suffix(".txt")
+        return resolved.parent / (resolved.name + suffix)
+    return input_path.with_suffix(suffix)
 
 
 _TEMP_ATTEMPTS = 100

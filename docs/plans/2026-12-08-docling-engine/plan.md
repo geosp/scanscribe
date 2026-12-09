@@ -272,7 +272,8 @@ ADR-0001 (D11). Rejected alternatives: notes.md#d1
 `DocumentResult(engine, model_revision, pages)`, `PageResult(number, blocks, truncated,
 decode_error, markdown, html)`, `Block(kind, text, order, level, rows, bbox)` and `BBox` are frozen
 dataclasses in the base install. Fields an engine can't fill stay `None`, and a heading level is
-kept as the engine gives it (R8). A block's page number comes from its `PageResult` (R7). Rejected:
+kept as the engine gives it (R8). `markdown` and `html` cover page headers and footers, as the
+blocks do, and `html` is a body fragment. A block's page number comes from its `PageResult` (R7). Rejected:
 exposing `docling_core`'s `DoclingDocument` (ties the public API to an upstream schema and puts that
 package in the base install). Details: notes.md#d2
 
@@ -403,11 +404,12 @@ waiting for close (the code would contradict two accepted ADRs from phase 02 on)
   `pyproject.toml`'s two-extra `conflicts` rule, `uv.lock` and `AGENTS.md` and removes ADR-0004's
   draft and the phase's decision-log lines; check with `uv lock --check`.
 - **After the tag:** a fix is a new tag. While Docling is experimental (D9), its names can be
-  removed in a minor version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0` and
-  copies the three-extra rule (ADR-0003); undoing that means pinning the earlier tag, a step for
-  that owner, outside this plan.
+  removed in a minor version. `scanscribe-mcp` changes only if its owner moves to `v0.3.0`; it
+  needs the three-extra rule only if it offers Docling (ADR-0003, notes.md#downstream). Undoing
+  that means pinning the earlier tag, a step for that owner, outside this plan.
 - **Model weights:** removing the extra or reverting leaves the weights in the Hugging Face cache;
-  deleting the model's folder under `~/.cache/huggingface/hub/` removes them.
+  `uv run hf cache rm model/ibm-granite/granite-docling-v2-500m` removes them. Deleting the model's
+  folder may not: recent `huggingface_hub` keeps weights in a shared store (notes.md#downstream).
 
 ## Open questions
 
@@ -438,7 +440,7 @@ None.
 | --- | --- | --- | --- | --- |
 | 01 | Prototype and benchmark kit | (evidence for D4, D6, D7, R17) | done | 9/9 |
 | 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | done | 12/12 |
-| 03 | Structured exports and docs | R5–R8 | approved | 0/7 |
+| 03 | Structured exports and docs | R5–R8 | done | 8/8 |
 | 04 | Evaluation and release | R14–R17, R19, R20 | approved | 0/9 |
 
 ## Decision log
@@ -465,3 +467,17 @@ None.
 - 2026-12-08 · phase 02 impl review (F111, F117) · D8: `--device gpu` means `gpu:0`, and any name
   but `gpu` or `gpu:N` is a usage error. D1: `extract_source` refuses a `batch_size` below 1 and
   results that don't match the pages asked for.
+- 2026-12-08 · phase 03 before task 1.1 · The adapter never filled `markdown` and `html`: new task
+  1.1 renders them with docling-core, page headers and footers included, `html` as a body
+  fragment, and a render failure is a `decode_error` (D2, notes.md#d2). A page without them exports
+  as its page marker only (R8). Owner's choice: phase 03 stays approved without a new design review.
+- 2026-12-08 · phase 03 task 2.4 · A dependent project needs the three-extra `conflicts` rule only
+  if it offers Docling; a Paddle-only one keeps its two-extra rule. `hf cache rm`, not deleting the
+  model's folder, removes the weights. ADR-0004's consequence, Rollout and task 2.1 follow
+  (notes.md#downstream). No requirement or decision changes.
+- 2026-12-09 · phase 03 impl review (F134, F135, F140) · A page that decodes but won't render keeps
+  its blocks, with `markdown` and `html` `None` (it was a `decode_error`), and the HTML body tag
+  may carry attributes; Markdown and HTML runs name such a page on stderr, beside R18's lines. The
+  real-docling-core tests run with the model tests, since R9's check fails any other run that
+  imports docling-core. The Ctrl-C stub and `pages_never_read` move in phase 03 change no
+  assertion (R1). No requirement or decision changes.

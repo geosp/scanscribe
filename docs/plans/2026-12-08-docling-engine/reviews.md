@@ -199,3 +199,42 @@ Gate passed. Repository checks before closing: `uv sync --locked`, ruff, ruff fo
 (268 passed, 4 skipped), `sync_agents.py --check`. Model tests on `gpu:0` (RTX 3060) pass. Manual OCR
 check: a 7-page sample of a scanned Spanish book through `--engine docling` on `gpu:0`, recorded in
 the demo README in general terms only; it found a Transformers warning on stderr, fixed in `faec7f6`.
+
+## 2026-12-09 · impl-review · phase 03 · round 1 · passed (after fixes)
+Diff base: 8e4c975 (phase base) .. 4ca6c14 (frozen). Reviewers: contract ✅ · failure and retry ✅ · scope and composition ✅ (told not to open docs/reviews/ or reviews.md; summary in docs/reviews/2026-12-08-docling-engine/impl-review-phase-03-round-01.md; reports in raw/, all saved by save-report).
+
+| ID | Sev | Lens | Concerns | Finding | Resolution |
+| --- | --- | --- | --- | --- | --- |
+| F134 | Major | failure; contract, scope (Nit) | Task 1.1, D2, R23 | `render()` matches only a bare `<body>`, and any render failure is a `decode_error` that drops the decoded blocks: a docling-core 2.x release in the allowed range that writes `<body class=...>` or changes `included_content_layers` empties every page in all four formats, exits 0 and replaces a good earlier output; the fake mimics 2.110.0's exact tag, so CI can't see it | fixed: `decode` keeps an unrendered page's blocks, `_BODY` accepts attributes, `_report_flags` names unrendered pages (1b25fb3); `test_a_page_that_wont_render_keeps_its_blocks`, `test_a_body_tag_with_attributes_is_still_the_body`, `test_a_page_that_wasnt_rendered_is_named_on_stderr`; task 1.1 and decision log (faeeefc) |
+| F135 | Nit | all three | Task 1.2, R8 | The real-docling-core R8 test is gated on `SCANSCRIBE_MODEL_TESTS=1`, whose skip reason names a GPU and the cached model, not "skipped without docling-core"; a docling env without the variable never runs it, and the diff holds no evidence of the one run | accepted: R9's session-end check fails any non-model run that imports docling-core; the tests passed in the docling env on 2026-12-08 and 2026-12-09; task 1.2 wording fixed (faeeefc) |
+| F136 | Nit | all three | D2 | notes.md says the adapter passes `included_content_layers=set(ContentLayer)`; the code passes `{BODY, FURNITURE}`, which matches the blocks | fixed: notes.md names `{BODY, FURNITURE}` (faeeefc) |
+| F137 | Nit | contract | D2 | No real-docling-core test shows page headers and footers reach `markdown` and `html`; the fake only checks the argument | fixed: `test_real_docling_core_renders_page_headers_and_footers` in test_model.py (1b25fb3), passed with docling-core 2.110.0 |
+| F138 | Nit | contract | D3, R6 | `FORMATS`, `_WRITERS` and `SUFFIXES` list the same formats separately; a format added to one raises `KeyError` instead of a usage error | fixed: `FORMATS = tuple(_WRITERS)`; `test_every_format_has_a_writer_and_a_suffix` (1b25fb3) |
+| F139 | Nit | contract | D2 | The benchmark kit's prototype and converter have their own `schema_version: 1` writers beside `_json`, which can drift | accepted: the prototype and converter are frozen phase 01 evidence tools; `test_score.py` pins `score.py` against the real exporter |
+| F140 | Nit | contract | R1 | Existing tests were edited beyond R1's pinned lists: the Ctrl-C stub in `test_cli.py` takes `format`, and `pages_never_read` moved to `conftest.py`; no assertion changed | accepted: no assertion changed; `resolve_output`'s new argument forced the stub change; recorded in the decision log (faeeefc) |
+| F141 | Nit | contract | R1 | `--help` text for `-o` changed (new options force it) | accepted: new options have to appear in `--help` |
+| F142 | Nit | all three | R6 | "Extracted text written to …" is printed for markdown, json and html outputs too | fixed: Docling runs print "Extracted <format> written to"; Paddle's line unchanged (R1); `test_the_last_line_names_the_format` (1b25fb3) |
+| F143 | Nit | contract | R18 | A truncated page that decodes keeps partial Markdown and HTML with no mark in the file; only stderr and the JSON flags show it, yet integration.md points study-book-chapter at the Markdown | accepted: no requirement asks for a mark in Markdown or HTML; stderr and the JSON flags report it, and integration.md tells readers to check stderr |
+| F144 | Nit | contract | R7 | The HTML head has no `<title>` | accepted: a title needs the input's name as a new parameter; R7 doesn't require it |
+| F145 | Nit | contract, scope | R8 | The R8 tests check different tag lists (`<h1>`–`<h3>` vs `<h1>`–`<h4>`, `<table>`, `<img>`); none checks `<h5>`, `<h6>`, `<th>`, `<td>`, lists or setext headings | fixed: `assert_no_invented_structure` in conftest.py (h1-h6, tables and cells, lists, images, pre; Markdown #, |, setext, rules, list items), used by both R8 tests (1b25fb3) |
+| F146 | Nit | contract | R8 | Labels outside `_KINDS` (such as code) are paragraphs in text and JSON but may be a code fence or `<pre>` in docling-core's Markdown and HTML | accepted: the engine produced that structure, so R8 holds |
+| F147 | Nit | failure | R23, D2 | README schema: `decode_error` says "couldn't be read" (also true of a render failure today), and a truncated page with no blocks isn't described ("blocks may be incomplete") | fixed: README `truncated` and `decode_error` rows and the Markdown paragraph (faeeefc) |
+| F148 | Nit | failure | R7 | `ensure_ascii=False` then UTF-8 encoding raises on a lone surrogate, after the whole GPU run; unlikely and not verified; the text format has the same exposure | accepted: unlikely and unverified; the text format has had the same exposure since phase 02 |
+| F149 | Nit | failure | R8 | `if page.markdown:` treats an empty render as `None`; harmless, matches "marker only" | accepted: harmless; an empty render gives the same marker-only page |
+| F150 | Nit | scope | Task 1.4, R23 | `test_score.py` marks page 3 `decode_error` but gives it the truth's blocks, output the engine never produces | fixed: an undecodable page has no blocks; `test_score_counts_the_exports_flagged_pages` split out (1b25fb3) |
+| F151 | Nit | scope | R7 | The every-format CLI test compares the CLI with `export_document(extract(...))`, the same code path; multi-batch marker order rests on phase 02's order test | accepted: markers don't depend on batches; golden tests pin them and phase 02's order test covers batching |
+| F152 | Nit | scope | R5 | The R5 test never passes `--engine paddle` explicitly, only the default | fixed: the R5 test runs with the default engine and `--engine paddle` (1b25fb3) |
+Fixes: 9 (F134 Major; F136-F138, F142, F145, F147, F150, F152), each test seen failing first and
+again with its fix reverted, except the F138 drift guard and the test-only F145, F150 and F152,
+checked by mutation. Accepted: 10 Nits. 310 passed, 6 skipped; the real-model tests, including
+both real-docling-core tests, 6 passed on `gpu:0`. `impl_review` is `passed`.
+
+## 2026-12-09 · done · phase 03
+Gate passed. Repository checks before closing: `uv sync --locked`, ruff, ruff format, mypy, pytest
+(310 passed, 6 skipped), `sync_agents.py --check`. Model tests on `gpu:0` (RTX 3060) pass (6).
+Owner skipped a follow-up impl-review round (the one Major, F134, is fixed and pinned by tests).
+Manual OCR check: the 7-page scanned-book sample through `--engine docling` on `gpu:0` in all four
+formats, about 23 s each: 7 page markers in order in text, Markdown and HTML; 62 blocks of 5 kinds
+with page numbers and boxes in JSON; 8 headings and 4 tables in both Markdown and HTML, matching the
+JSON; no page cut off, undecodable or unrendered; the text output equals the JSON blocks' text.
+No book text was recorded.

@@ -2,16 +2,25 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import assert_no_invented_structure
 
 from scanscribe.engine import UsageError
-from scanscribe.output import default_output_path, export_document, format_pages, write_atomic
-from scanscribe.results import Block, DocumentResult, PageResult
+from scanscribe.output import (
+    FORMATS,
+    SUFFIXES,
+    default_output_path,
+    export_document,
+    format_pages,
+    write_atomic,
+)
+from scanscribe.results import BBox, Block, DocumentResult, PageResult
 
 # --- Format (R3) -------------------------------------------------------------------------
 
@@ -65,6 +74,15 @@ def test_trailing_slash_is_ignored(tmp_path: Path) -> None:
     folder = tmp_path / "scans" / "Vol.2"
     folder.mkdir(parents=True)
     assert default_output_path(Path(f"{folder}/")) == (tmp_path / "scans" / "Vol.2.txt").resolve()
+
+
+def test_the_default_suffix_follows_the_format(tmp_path: Path) -> None:
+    pdf = tmp_path / "book.v2.pdf"
+    pdf.write_bytes(b"%PDF")
+    folder = tmp_path / "Vol.2"
+    folder.mkdir()
+    assert default_output_path(pdf, ".json") == tmp_path / "book.v2.json"
+    assert default_output_path(folder, ".md") == (tmp_path / "Vol.2.md").resolve()
 
 
 # --- Atomic write (D6, R12, R20) -----------------------------------------------------------
@@ -133,7 +151,7 @@ def test_failed_cleanup_keeps_the_original_error(
 
 def _document() -> DocumentResult:
     header = Block(kind="page_header", text="Chapter 1", order=0)
-    heading = Block(kind="heading", text="Title", order=1, level=1)
+    heading = Block(kind="heading", text="Title", order=1, level=1, bbox=BBox(0.1, 0.2, 0.9, 0.3))
     table = Block(kind="table", text="a b\nc d", order=2, rows=(("a", "b"), ("c", "d")))
     picture = Block(kind="picture", text="", order=3)
     footer = Block(kind="page_footer", text="7", order=4)
@@ -141,9 +159,19 @@ def _document() -> DocumentResult:
         engine="docling",
         model_revision="abc",
         pages=(
-            PageResult(1, (header, heading, table, picture, footer)),
+            PageResult(
+                1,
+                (header, heading, table, picture, footer),
+                markdown="Chapter 1\n\n# Title\n\n| a | b |\n|---|---|\n| c | d |\n\n7",
+                html="<div class='page'>\n<h1>Title</h1>\n</div>",
+            ),
             PageResult(2, truncated=True),
-            PageResult(3, (Block(kind="paragraph", text="Last words.", order=0),)),
+            PageResult(
+                3,
+                (Block(kind="paragraph", text="Last words.", order=0),),
+                markdown="Last words.",
+                html="<div class='page'>\n<p>Last words.</p>\n</div>",
+            ),
         ),
     )
 
@@ -159,6 +187,110 @@ def test_export_text_is_page_marked_block_text_in_reading_order() -> None:
 def test_export_text_is_the_default_and_reuses_format_pages() -> None:
     lines = [["Chapter 1", "Title", "a b", "c d", "7"], [], ["Last words."]]
     assert export_document(_document()) == format_pages(lines)
+
+
+def test_export_markdown_marks_each_page_and_keeps_the_engines_markdown() -> None:
+    assert export_document(_document(), "markdown") == (
+        "<!-- page 1 -->\n\n"
+        "Chapter 1\n\n# Title\n\n| a | b |\n|---|---|\n| c | d |\n\n7\n\n"
+        "<!-- page 2 -->\n\n"
+        "<!-- page 3 -->\n\n"
+        "Last words.\n"
+    )
+
+
+def test_export_html_wraps_each_page_in_a_numbered_section() -> None:
+    assert export_document(_document(), "html") == (
+        '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="generator" content="scanscribe">\n</head>\n<body>\n'
+        "<section data-page=\"1\">\n<div class='page'>\n<h1>Title</h1>\n</div>\n</section>\n"
+        '<section data-page="2">\n</section>\n'
+        "<section data-page=\"3\">\n<div class='page'>\n<p>Last words.</p>\n</div>\n</section>\n"
+        "</body>\n</html>\n"
+    )
+
+
+def test_export_json_follows_schema_version_1() -> None:
+    text = export_document(_document(), "json")
+    assert text.endswith("}\n")
+    document = json.loads(text)
+    assert {k: document[k] for k in ("schema_version", "engine", "model_revision")} == {
+        "schema_version": 1,
+        "engine": "docling",
+        "model_revision": "abc",
+    }
+    first, truncated, last = document["pages"]
+    assert (first["number"], first["truncated"], first["decode_error"]) == (1, False, False)
+    assert (truncated["number"], truncated["truncated"], truncated["blocks"]) == (2, True, [])
+    assert first["blocks"][1] == {
+        "page": 1,
+        "order": 1,
+        "kind": "heading",
+        "text": "Title",
+        "level": 1,
+        "rows": None,
+        "bbox": [0.1, 0.2, 0.9, 0.3],
+    }
+    assert first["blocks"][2]["rows"] == [["a", "b"], ["c", "d"]]
+    assert last["blocks"] == [
+        {
+            "page": 3,
+            "order": 0,
+            "kind": "paragraph",
+            "text": "Last words.",
+            "level": None,
+            "rows": None,
+            "bbox": None,
+        }
+    ]
+
+
+def test_export_json_keeps_text_unescaped() -> None:
+    page = PageResult(1, (Block(kind="paragraph", text="Señor «quote»", order=0),))
+    text = export_document(DocumentResult("docling", "abc", (page,)), "json")
+    assert "Señor «quote»" in text
+
+
+def test_a_page_without_rendered_output_keeps_only_its_marker() -> None:
+    """A decode error, or an engine that renders no Markdown or HTML, adds nothing (R8)."""
+    pages = (
+        PageResult(1, decode_error=True),
+        PageResult(2, (Block(kind="paragraph", text="Text only.", order=0),)),
+    )
+    result = DocumentResult("docling", "abc", pages)
+    assert export_document(result, "markdown") == "<!-- page 1 -->\n\n<!-- page 2 -->\n"
+    html = export_document(result, "html")
+    assert '<section data-page="1">\n</section>\n<section data-page="2">\n</section>' in html
+
+
+def test_a_paragraphs_only_page_gains_no_structure() -> None:
+    """R8: no heading, table or box appears that the engine didn't give."""
+    blocks = (
+        Block(kind="paragraph", text="First *Title* here.", order=0),
+        Block(kind="paragraph", text="Second.", order=1),
+    )
+    page = PageResult(
+        1,
+        blocks,
+        markdown="First *Title* here.\n\nSecond.",
+        html="<div class='page'>\n<p>First *Title* here.</p>\n<p>Second.</p>\n</div>",
+    )
+    result = DocumentResult("docling", "abc", (page,))
+    markdown = export_document(result, "markdown")
+    assert_no_invented_structure(markdown, export_document(result, "html"))
+    for block in json.loads(export_document(result, "json"))["pages"][0]["blocks"]:
+        assert (block["kind"], block["level"], block["rows"], block["bbox"]) == (
+            "paragraph",
+            None,
+            None,
+            None,
+        )
+
+
+def test_every_format_has_a_writer_and_a_suffix() -> None:
+    """One list of formats: `--format`, the writers and the suffixes can't drift (F138)."""
+    assert FORMATS == ("text", "markdown", "json", "html")
+    assert set(SUFFIXES) == set(FORMATS)
 
 
 def test_export_rejects_an_unknown_format() -> None:
