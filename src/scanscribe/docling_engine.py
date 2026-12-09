@@ -1,0 +1,238 @@
+"""The Granite Docling engine (plan D4, D6, D7, D8).
+
+Importing this module imports PyTorch, Transformers and docling-core, so only
+`scanscribe.engine.load_document_engine` imports it, and only when the engine loads (R9).
+It runs the pinned model through Transformers, on an NVIDIA GPU only, and decodes its DocLang
+output with docling-core into scanscribe's own result types (D2).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import re
+import sys
+from collections.abc import Sequence
+from typing import Any
+
+import torch
+from docling_core.transforms.deserializer.doclang import DocLangDocDeserializer
+from docling_core.types.doc import ContentLayer
+from docling_core.types.doc.base import CoordOrigin
+from PIL import Image
+from transformers import AutoModelForImageTextToText, AutoProcessor
+
+from scanscribe.engine import InputError, PageImage
+from scanscribe.results import BBox, Block, BlockKind, PageResult
+
+MODEL = "ibm-granite/granite-docling-v2-500m"
+REVISION = "5c755096c2bda47ca448794fb842f758dd959a58"
+"""The pinned Hugging Face commit (D7). Changing it needs a benchmark run and a decision-log line."""
+
+TOKEN_CAP = 8192
+"""New tokens per page before generation stops and the page is marked truncated (D6, R11)."""
+
+BATCH_SIZE = 4
+"""Pages per `read_pages` call (D6)."""
+
+PROMPT = "<doclang>"
+
+NO_GPU_MESSAGE = (
+    "Granite Docling needs an NVIDIA GPU with CUDA, and none is usable here; "
+    "use the Paddle engine instead (`uv sync --extra gpu` or `--extra cpu`, without --engine)"
+)
+MODEL_MISSING_MESSAGE = (
+    "the Granite Docling model is not in the local Hugging Face cache and could not be "
+    "downloaded; run once with network access to download it"
+)
+
+_KINDS: dict[str, BlockKind] = {
+    "title": "heading",
+    "section_header": "heading",
+    "text": "paragraph",
+    "paragraph": "paragraph",
+    "list_item": "list_item",
+    "table": "table",
+    "formula": "equation",
+    "caption": "caption",
+    "footnote": "footnote",
+    "page_header": "page_header",
+    "page_footer": "page_footer",
+    "picture": "picture",
+}
+
+_GPU_NAME = re.compile(r"gpu:(\d+)")
+
+
+def resolve_device(requested: str | None) -> str:
+    """`--device` when given, else `gpu:0`; any name but a visible `gpu:N` fails (D8, R22).
+
+    Raises `InputError` with `NO_GPU_MESSAGE` when no CUDA GPU is usable, and for a device name
+    that isn't a GPU this machine has. The CLI rejects `--device cpu` before this runs.
+    """
+    if not torch.cuda.is_available() or torch.cuda.device_count() < 1:
+        raise InputError(NO_GPU_MESSAGE)
+    name = requested or "gpu:0"
+    match = _GPU_NAME.fullmatch(name)
+    if match is None:
+        raise InputError(f"Granite Docling runs only on an NVIDIA GPU; got device {name!r}")
+    if int(match.group(1)) >= torch.cuda.device_count():
+        raise InputError(f"no such GPU: {name}")
+    return name
+
+
+def _torch_device(name: str) -> str:
+    """scanscribe's `gpu:N` as PyTorch's `cuda:N` (D8)."""
+    return "cuda:" + name.split(":", 1)[1]
+
+
+def _bbox(item: Any, doc: Any) -> BBox | None:
+    if not getattr(item, "prov", None):
+        return None
+    prov = item.prov[0]
+    size = doc.pages[prov.page_no].size
+    box = prov.bbox
+    if box.coord_origin == CoordOrigin.BOTTOMLEFT:
+        box = box.to_top_left_origin(page_height=size.height)
+    return BBox(
+        left=round(box.l / size.width, 4),
+        top=round(box.t / size.height, 4),
+        right=round(box.r / size.width, 4),
+        bottom=round(box.b / size.height, 4),
+    )
+
+
+def blocks_from(doc: Any) -> tuple[Block, ...]:
+    """One decoded page's blocks, in reading order, body and furniture (headers, footers) alike.
+
+    A label D2 doesn't name (code, reference, checkbox) keeps its text as a paragraph; an
+    unnamed item without text is dropped. Levels, cells and boxes come only from the model (R8).
+    """
+    blocks: list[Block] = []
+    for item, _depth in doc.iterate_items(included_content_layers=set(ContentLayer)):
+        label = str(getattr(item, "label", "")).split(".")[-1].lower()
+        text = str(getattr(item, "text", "") or "")
+        kind = _KINDS.get(label, "paragraph" if text else None)
+        if kind is None:
+            continue
+        rows: tuple[tuple[str, ...], ...] | None = None
+        if kind == "table":
+            rows = tuple(tuple(str(cell.text) for cell in row) for row in item.data.grid)
+            text = "\n".join(" ".join(row) for row in rows)
+        level = getattr(item, "level", None) if kind == "heading" else None
+        blocks.append(
+            Block(
+                kind=kind,
+                text=text,
+                order=len(blocks),
+                level=int(level) if level is not None else None,
+                rows=rows,
+                bbox=_bbox(item, doc),
+            )
+        )
+    return tuple(blocks)
+
+
+def decode(doclang: str) -> tuple[Block, ...] | None:
+    """The page's blocks, or None when docling-core can't decode the output (R11, R23).
+
+    Any error while decoding or reading the decoded items counts: one bad page never ends a run.
+    """
+    try:
+        return blocks_from(DocLangDocDeserializer().deserialize_str(doclang))
+    except Exception:
+        return None
+
+
+class DoclingEngine:
+    """A `DocumentEngine` running Granite Docling V2 500M at the pinned revision."""
+
+    name = "docling"
+    model_revision = REVISION
+    batch_size = BATCH_SIZE
+
+    def __init__(self, device: str) -> None:
+        self._device = _torch_device(device)
+        # Model loading may print; stdout stays empty (ADR-0001).
+        with contextlib.redirect_stdout(sys.stderr):
+            try:
+                self._processor = AutoProcessor.from_pretrained(MODEL, revision=REVISION)
+                model = AutoModelForImageTextToText.from_pretrained(
+                    MODEL, revision=REVISION, dtype=torch.bfloat16
+                )
+            except OSError as exc:
+                raise InputError(MODEL_MISSING_MESSAGE) from exc
+            # Batches are padded on the left, so every row's new tokens start together.
+            self._processor.tokenizer.padding_side = "left"
+            self._model = model.to(self._device).eval()
+
+    def _inputs(self, images: list[Image.Image], fine: bool) -> Any:
+        conversations = [
+            [
+                {
+                    "role": "user",
+                    "content": [{"type": "image", "image": image}, {"type": "text", "text": PROMPT}],
+                }
+            ]
+            for image in images
+        ]
+        return self._processor.apply_chat_template(
+            conversations,
+            add_generation_prompt=True,
+            tokenize=True,
+            return_dict=True,
+            return_tensors="pt",
+            padding=True,
+            processor_kwargs={"fine_route": fine},
+        ).to(self._device, dtype=torch.bfloat16)
+
+    def _fine_route(self, image: Image.Image) -> bool:
+        """The density router's choice for one page: the fine route for dense pages (D4)."""
+        inputs = self._inputs([image], fine=False)
+        with torch.inference_mode():
+            route = self._model.model.predict_fine_route(
+                inputs["pixel_values"], inputs["pixel_attention_mask"]
+            )
+        return bool(route[0])
+
+    def _generate(self, images: list[Image.Image], fine: bool) -> list[tuple[str, int]]:
+        """DocLang text and new-token count for each image, all on one route, in one batch."""
+        inputs = self._inputs(images, fine)
+        start = inputs["input_ids"].shape[1]
+        with torch.inference_mode():
+            out = self._model.generate(**inputs, max_new_tokens=TOKEN_CAP, do_sample=False)
+        eos = self._processor.tokenizer.eos_token_id
+        pad = self._processor.tokenizer.pad_token_id
+        results: list[tuple[str, int]] = []
+        for row in out[:, start:]:
+            tokens = [token for token in row.tolist() if token != pad]
+            if tokens and tokens[-1] == eos:
+                tokens = tokens[:-1]
+            text = str(self._processor.decode(tokens, skip_special_tokens=False))
+            results.append((text, len(tokens)))
+        return results
+
+    def read_pages(self, pages: Sequence[tuple[int, PageImage]]) -> list[PageResult]:
+        """Read up to `batch_size` pages: route each, generate each route as one batch (D6).
+
+        Results come back in the order given. A page that hits the cap is `truncated`; one
+        whose output won't decode under the cap is `decode_error` (R11, R23).
+        """
+        images = {number: Image.fromarray(array) for number, array in pages}
+        with contextlib.redirect_stdout(sys.stderr):
+            routes = {number: self._fine_route(image) for number, image in images.items()}
+            results: dict[int, PageResult] = {}
+            for fine in (False, True):
+                numbers = [number for number, _array in pages if routes[number] is fine]
+                if not numbers:
+                    continue
+                outputs = self._generate([images[n] for n in numbers], fine)
+                for number, (doclang, count) in zip(numbers, outputs, strict=True):
+                    truncated = count >= TOKEN_CAP
+                    blocks = decode(doclang)
+                    results[number] = PageResult(
+                        number=number,
+                        blocks=blocks or (),
+                        truncated=truncated,
+                        decode_error=blocks is None and not truncated,
+                    )
+        return [results[number] for number, _array in pages]
