@@ -1,9 +1,9 @@
 ---
 phase: 4
 title: Evaluation and release
-status: approved
-branch: null
-base: null
+status: in-progress
+branch: feat/19-docling-evaluation
+base: 09d6ab045b0e471200dc8288cb7835ae67ee24e5
 delivers: [R14, R15, R16, R17, R19, R20]
 design_review: { status: waived, rounds: 3, last: 2026-12-08 }
 impl_review: { status: none, rounds: 0, last: null }
