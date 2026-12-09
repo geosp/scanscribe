@@ -139,7 +139,55 @@ Docling's text output puts each block on its own line (a whole paragraph is one 
 
 **HTML** (`--format html`, Docling): one document, with each page in a `<section data-page="N">`.
 
-**JSON** (`--format json`, Docling): every page and block, with each block's page number, reading order, kind and, when the model gives them, heading level, table cells and box.
+**JSON** (`--format json`, Docling): every page and block, with each block's page number, reading order, kind and, when the model gives them, heading level, table cells and box. The schema is below.
+
+#### JSON schema (`schema_version: 1`)
+
+```json
+{
+ "schema_version": 1,
+ "engine": "docling",
+ "model_revision": "5c755096c2bda47ca448794fb842f758dd959a58",
+ "pages": [
+  {
+   "number": 1,
+   "truncated": false,
+   "decode_error": false,
+   "blocks": [
+    {
+     "page": 1,
+     "order": 1,
+     "kind": "heading",
+     "text": "The Mill by the River",
+     "level": 1,
+     "rows": null,
+     "bbox": [0.0938, 0.1035, 0.5, 0.1426]
+    }
+   ]
+  }
+ ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schema_version` | integer | `1` |
+| `engine` | string | The engine that read the pages: `docling` |
+| `model_revision` | string | The Hugging Face commit of the model, pinned in scanscribe |
+| `pages` | array | Every source page, in order |
+| `pages[].number` | integer | The source page number, from 1 |
+| `pages[].truncated` | boolean | Generation hit the cap of 8,192 tokens; the page's blocks may be incomplete |
+| `pages[].decode_error` | boolean | The model's output stayed under the cap but couldn't be read; the page has no blocks |
+| `pages[].blocks` | array | The page's blocks in reading order, page headers and footers included; empty when nothing could be read |
+| `blocks[].page` | integer | The page number again, so a flat list of blocks still carries it |
+| `blocks[].order` | integer | Reading-order index within the page, from 0 |
+| `blocks[].kind` | string | `heading`, `paragraph`, `list_item`, `table`, `equation`, `caption`, `footnote`, `page_header`, `page_footer` or `picture` |
+| `blocks[].text` | string | Plain text; LaTeX for an equation; for a table, its cells joined by spaces, one row per line; empty for a picture |
+| `blocks[].level` | integer or null | A heading's level, exactly as the model gives it (Granite Docling gives every heading level 1); null for other kinds |
+| `blocks[].rows` | array of arrays of strings, or null | A table's cells, row by row; null for other kinds |
+| `blocks[].bbox` | array of 4 numbers, or null | The block's box as `[left, top, right, bottom]`, fractions of the page's width and height from its top left corner, rounded to 4 places; null when the model gives none |
+
+Fields are never invented: a level, cell or box appears only when the model produced it. Text is written as UTF-8, not escaped. The example is the second block of a self-made test page. Like the Docling engine, the JSON format is experimental until Docling is marked supported.
 
 Every page is checked before OCR starts, and the output file is replaced only after every page has been read, so a failed run leaves an existing output untouched.
 

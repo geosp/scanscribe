@@ -50,7 +50,7 @@ downstream tools.
   the new options. Replace the "two extras" sentence in "depend on scanscribe from another uv
   project" with the three-extra `conflicts` rule. Verify: every command in the README run once and
   its device noted.
-- [ ] 2.2 Document the JSON schema (`schema_version: 1`) in the README. Verify: one export from a
+- [x] 2.2 Document the JSON schema (`schema_version: 1`) in the README. Verify: one export from a
   self-made page validated against it by hand.
 - [ ] 2.3 Add `CHANGELOG.md` with an Unreleased entry for this change, and a decision-log line for
   `--format` and the JSON contract. Verify: links resolve.
