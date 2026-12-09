@@ -27,7 +27,7 @@ downstream tools.
   `<body>` for `html` (D2, notes.md#d2). A render failure makes the page a `decode_error`, as any
   error reading the decoded page does. Verify: fake-Docling tests that both strings reach the
   page's `PageResult` and that a render failure is a `decode_error`.
-- [ ] 1.2 Extend `export_document` in `output.py` with markdown, json and html (D3), using each
+- [x] 1.2 Extend `export_document` in `output.py` with markdown, json and html (D3), using each
   page's `markdown` and `html` from `docling-core` and page markers between pages (R7, syntax in
   notes.md#d2). JSON follows the shape frozen in phase 01 (notes.md#d2), with each block's page
   number. A page whose `markdown` or `html` is `None` exports as its page marker only (R8).

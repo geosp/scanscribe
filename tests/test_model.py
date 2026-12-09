@@ -110,6 +110,37 @@ def test_a_short_page_batched_with_a_capped_page_keeps_its_text(
     assert results[short].blocks == decoded.blocks
 
 
+PARAGRAPHS_ONLY = """<doclang>
+  <text>First paragraph, with *an italic title* inside.</text>
+  <text>Second paragraph.</text>
+</doclang>"""
+"""A hand-written DocLang page with paragraphs only, no locations (R8)."""
+
+
+def test_real_docling_core_adds_no_structure_to_a_paragraphs_only_page() -> None:
+    """R8 with the real docling-core: decode and render through the adapter, then export.
+
+    Needs no GPU; it is here because only the model tests may import the Docling stack (R9).
+    """
+    import scanscribe.docling_engine as adapter
+    from scanscribe import export_document
+    from scanscribe.results import DocumentResult, PageResult
+
+    decoded = adapter.decode(PARAGRAPHS_ONLY)
+    assert decoded is not None
+    assert [(b.kind, b.level, b.rows, b.bbox) for b in decoded.blocks] == [
+        ("paragraph", None, None, None)
+    ] * 2
+    page = PageResult(1, decoded.blocks, markdown=decoded.markdown, html=decoded.html)
+    result = DocumentResult("docling", adapter.REVISION, (page,))
+    markdown = export_document(result, "markdown")
+    assert "Second paragraph." in markdown
+    assert not any(line.startswith(("#", "|")) for line in markdown.splitlines())
+    html = export_document(result, "html")
+    assert "<p>Second paragraph.</p>" in html
+    assert not any(tag in html for tag in ("<h1", "<h2", "<h3", "<h4", "<table", "<img"))
+
+
 def test_the_cli_runs_offline_with_the_cached_model(two_pages: Path, tmp_path: Path) -> None:
     """R12: no network once the model is cached; `unshare -rn` cuts the network."""
     if not shutil.which("unshare"):
