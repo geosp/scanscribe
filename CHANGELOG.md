@@ -9,7 +9,7 @@ Granite Docling as a second, experimental engine ([#19](https://github.com/geosp
 ### Added
 
 - `--engine paddle|docling`. Paddle stays the default and works as before. `docling` runs IBM's Granite Docling model on an NVIDIA GPU under Linux and reads whole pages into structure: headings, paragraphs, list items, tables, equations, captions, footnotes, page headers and footers. See [Engines](README.md#engines).
-- A third install extra, `docling`, which conflicts with `cpu` and `gpu`: an environment holds exactly one engine. Projects that depend on scanscribe must copy the three-extra `conflicts` rule.
+- A third install extra, `docling`, which conflicts with `cpu` and `gpu`: an environment holds exactly one engine. A project that depends on scanscribe and offers Docling adds its own `docling` extra and lists all three extras in its `conflicts` rule; one that stays on Paddle keeps its two-extra rule. See [docs/integration.md](docs/integration.md).
 - `--format text|markdown|json|html`. `text` stays the default and works with both engines; the other three need `--engine docling`. Without `-o`, the output ends in `.txt`, `.md`, `.json` or `.html` by format. Every format marks each source page with its number. See [Output](README.md#output).
 - The JSON export's `schema_version: 1`, documented in the README.
 - Library functions and types for the Docling engine: `load_document_engine`, `extract`, `extract_source`, `export_document`, `DocumentEngine`, `DocumentEngineFactory`, `DocumentResult`, `PageResult`, `Block`, `BlockKind` and `BBox`. They are **experimental**, listed in `scanscribe.EXPERIMENTAL`, and may change in a minor version until Docling is marked supported. See [Granite Docling](README.md#granite-docling-experimental).

@@ -277,7 +277,7 @@ Limits:
 - **One OCR job per process at a time.** While it runs, the PaddleOCR engine sends the whole process's stdout to stderr, and PDF rendering (pdfium) isn't safe from two threads.
 - **No progress during the pre-check.** Every page is checked before the first progress call, so a large folder of images takes a while before page 1.
 
-To depend on scanscribe from another uv project, pin a tag, then copy the engine settings from this repository's `pyproject.toml`: the three extras (`cpu`, `gpu`, `docling`), the `[tool.uv] conflicts` rule that lists all three, the `paddlepaddle-cu126` index and its `[tool.uv.sources]` entry. uv doesn't inherit those from a dependency.
+To depend on scanscribe from another uv project, pin a tag, then copy the engine settings from this repository's `pyproject.toml`: the `cpu` and `gpu` extras, the `[tool.uv] conflicts` rule, the `paddlepaddle-cu126` index and its `[tool.uv.sources]` entry. To offer Docling too, add the `docling` extra and list all three extras in the `conflicts` rule. uv doesn't inherit those settings from a dependency; [docs/integration.md](docs/integration.md) has the details.
 
 ```toml
 dependencies = ["scanscribe @ git+https://github.com/geosp/scanscribe@v0.2.0"]
