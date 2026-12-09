@@ -39,7 +39,7 @@ downstream tools.
 - [x] 1.3 Add `--format`, the R5 check and suffix-by-format output names (R6). The existing output
   path checks apply unchanged. Extend the CLI-vs-library test (phase 02, 4.2) to every format.
   Verify: tests for R5, R6 and an output that would land inside a folder input.
-- [ ] 1.4 Confirm `score.py` reads the exporter's JSON unchanged. Verify: it scores one fake
+- [x] 1.4 Confirm `score.py` reads the exporter's JSON unchanged. Verify: it scores one fake
   export.
 
 ### 2. Documentation
