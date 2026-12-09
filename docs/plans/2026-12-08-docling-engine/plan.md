@@ -3,7 +3,7 @@ title: Granite Docling 500M as a second, selectable engine
 status: in-progress
 created: 2026-12-08
 updated: 2026-12-08
-design_review: { status: waived, rounds: 3, last: 2026-12-08 }
+design_review: { status: changes-requested, rounds: 3, last: 2026-12-08 }
 approved: 2026-12-08
 adr_review: null
 ---
@@ -258,7 +258,8 @@ before the model loads. `--engine docling --device cpu` must be a usage error (e
 
 `DocumentEngine`, beside `OcrEngine` in `engine.py`, has a `batch_size` attribute and one method,
 `read_pages(pages: Sequence[tuple[int, PageImage]]) -> list[PageResult]`, which reads up to
-`batch_size` numbered pages and returns their results in the same order.
+`batch_size` numbered pages and returns their results in the same order. `extract_source` checks
+both: a `batch_size` below 1, or results that don't match the pages asked for, raise an error.
 `load_document_engine(device, *, on_device)` imports the adapter only when called (ADR-0001). The
 Docling engine has no `recognize`, so text output always goes through `extract_source` and
 `export_document`. That keeps the truncation flag and never cuts a page into columns. The CLI gets a
@@ -331,8 +332,8 @@ Rejected: `main` (results could change with no change to scanscribe).
 
 ### D8 · Device names stay scanscribe's
 
-`--device` keeps scanscribe's names: `gpu:N` maps to PyTorch's `cuda:N`, and the default is the
-first CUDA GPU. Docling is GPU-only (owner's choice, 2026-12-08): with no usable CUDA GPU it exits
+`--device` keeps scanscribe's names: `gpu:N` maps to PyTorch's `cuda:N`, `gpu` alone means `gpu:0`,
+and the default is the first CUDA GPU. Any other name is a usage error. Docling is GPU-only (owner's choice, 2026-12-08): with no usable CUDA GPU it exits
 before loading the model, and `--device cpu` is a usage error (R22). This is an exception to
 `AGENTS.md`'s "the GPU when available, otherwise the CPU", which still holds for Paddle and for the
 tests. The device is reported as Paddle's is, as a `Using device: <name>` line on stderr.
@@ -436,7 +437,7 @@ None.
 | Phase | Title | Delivers | Status | Tasks |
 | --- | --- | --- | --- | --- |
 | 01 | Prototype and benchmark kit | (evidence for D4, D6, D7, R17) | done | 9/9 |
-| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | in-progress | 0/12 |
+| 02 | Docling engine, selection and text output | R1–R4, R9–R13, R18, R21–R23 | in-progress | 12/12 |
 | 03 | Structured exports and docs | R5–R8 | approved | 0/7 |
 | 04 | Evaluation and release | R14–R17, R19, R20 | approved | 0/9 |
 
@@ -461,3 +462,6 @@ None.
   one for one against the page's truth, as Terms define them. The self-made set's PNGs and PDF are
   committed, so R1's baselines don't depend on system fonts.
   The warm rate is all pages over (wall − cold load) (R17).
+- 2026-12-08 · phase 02 impl review (F111, F117) · D8: `--device gpu` means `gpu:0`, and any name
+  but `gpu` or `gpu:N` is a usage error. D1: `extract_source` refuses a `batch_size` below 1 and
+  results that don't match the pages asked for.

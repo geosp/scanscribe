@@ -39,4 +39,10 @@ docling-core's `ContentLayer` has body, furniture, background, invisible and not
 
 ## Verdict
 
-FAIL as reviewed: 1 Major is open.
+FAIL as reviewed: 1 Major was open. The owner asked for every fix as proposed. The Major is fixed;
+of the 25 Nits, 16 are fixed and 9 accepted (F110 partly). Each code fix was checked by reverting
+it and watching its test fail. The GPU model tests, including a new batch of one capped and one
+short page, pass on `gpu:0`. `impl_review` is `passed`.
+
+`ruff format` rewrote a code block in the saved contract report; the change was reverted, and
+`docs/reviews/*/raw` is now excluded from ruff so verbatim reports stay unchanged.

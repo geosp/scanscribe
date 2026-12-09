@@ -154,29 +154,35 @@ Diff base: 647d1fe (phase base) .. 41302bc (frozen). Reviewers: contract ✅ · 
 
 | ID | Sev | Lens | Concerns | Finding | Resolution |
 | --- | --- | --- | --- | --- | --- |
-| F108 | Major | contract; failure, scope (Nit) | D6, R11, R23 | Batch padding and end-of-text stripping are tested only with a fake that pads before the tokens and has pad ≠ eos; a batch with one capped page and one short page was never run on the real model | open |
-| F109 | Nit | all three | R21 | Every `OSError` from `from_pretrained` becomes the "not in the local cache" line, including a full disk or unwritable cache during the first download | open |
-| F110 | Nit | failure | R3 | Partial installs miss the R3 hint: torchvision is imported lazily by Transformers; a broken torch raises `OSError`; an old docling_core is told to install | open |
-| F111 | Nit | all three | D8, R22 | `startswith("gpu")` lets `gpu` and `gpux` through to exit 1 instead of 2; bare `gpu`, which Paddle accepts, is rejected | open |
-| F112 | Nit | all three | R9 | `SCANSCRIBE_MODEL_TESTS=1` turns off the whole session leak check, Paddle included | open |
-| F113 | Nit | contract, scope | R10, task 2.2 | R10's scenario (two `extract` calls, one build) is split across two tests; `FakeDocumentFactory.builds` unused; fake engine has no build counter | open |
-| F114 | Nit | contract, scope | R21, R22 | R21 and R22 scenario 1 are tested at loader level only, not through `run()` (exit 1, one line, no output) | open |
-| F115 | Nit | contract | R3 | R3 scenario 2 uses a fake factory instead of `no_paddle` with the real `load_engine` | open |
-| F116 | Nit | contract | D2 | `set(ContentLayer)` includes background, invisible and notes in the installed docling-core, not just body and furniture (verified) | open |
-| F117 | Nit | all three | D1, R13 | `extract_source` doesn't check `batch_size >= 1` or that `read_pages` returns one result per page with matching numbers; repeated numbers collapse in the adapter | open |
-| F118 | Nit | contract | R18 | `_report_flags` uses `elif`; a third-party result with both flags gets one line | open |
-| F119 | Nit | failure | R18 | Flag lines print after `write_atomic`; a stop in that window leaves truncated pages unreported | open |
-| F120 | Nit | contract | D3 | D3 says an exception "closes the source"; `extract_source` leaves that to `extract` and the CLI | open |
-| F121 | Nit | contract | R1 | The diff renames and parametrizes an existing test; R1 says only the pinned lists gain entries | open |
-| F122 | Nit | contract | R12 | Without `unshare` the offline model test runs with the network up and still passes | open |
-| F123 | Nit | contract | tracking | `plan.md` Phases table shows phase 02 at 0/12 | open |
-| F124 | Nit | contract | task 3.1 | `_forget_adapter` duplicated; `fake_docling` and `no_docling` live in a test file, not conftest | open |
-| F125 | Nit | contract | task 3.3 | The `PdfSource.close` spy is copied three times | open |
-| F126 | Nit | contract | D1, R3 | `load_document_engine` repeats `load_engine`'s sequence and already matches module names differently | open |
-| F127 | Nit | contract | D8 | `resolve_device` duplicated between the adapters | open |
-| F128 | Nit | failure | R21, R22 | With the real loader, `Using device:` precedes the R21 error line | open |
-| F129 | Nit | failure | ADR-0002 | `redirect_stdout` is process-wide; threads in one process could restore the wrong stream | open |
-| F130 | Nit | failure | R22 | A visible but full GPU fails with a raw CUDA out-of-memory line | open |
-| F131 | Nit | failure | R13 | SIGKILL during `write_atomic` leaves an orphan temp file (predates the diff) | open |
-| F132 | Nit | scope | R18, R11 | Flags and "the run goes on" tested only within one batch, not across a batch boundary | open |
-| F133 | Nit | scope | R13 | The page-2 failure test uses `batch_size=1`, not the shipped 4 | open |
+| F108 | Major | contract; failure, scope (Nit) | D6, R11, R23 | Batch padding and end-of-text stripping are tested only with a fake that pads before the tokens and has pad ≠ eos; a batch with one capped page and one short page was never run on the real model | fixed: `_generate` keeps tokens up to the first stop token (tokenizer and generation-config end tokens); fake pads after the stop like `generate`; `test_a_short_page_beside_a_capped_one_keeps_its_count_and_text` (3 cases); GPU `test_a_short_page_batched_with_a_capped_page_keeps_its_text`. Pinned revision: tokenizer pad = generation pad (100256), one end token (100257) |
+| F109 | Nit | all three | R21 | Every `OSError` from `from_pretrained` becomes the "not in the local cache" line, including a full disk or unwritable cache during the first download | fixed: `_model_missing` maps only errno-less errors; `test_other_load_errors_are_not_called_a_missing_model` (disk full, cache not writable) |
+| F110 | Nit | failure | R3 | Partial installs miss the R3 hint: torchvision is imported lazily by Transformers; a broken torch raises `OSError`; an old docling_core is told to install | fixed: torchvision imported in `docling_engine.py`, `test_a_missing_torchvision_alone_names_the_install_command`; an old docling-core now shows its own error (`test_a_broken_docling_install_is_not_reported_as_missing`); accepted: a broken torch (`OSError`) shows its own error, as a broken Paddle does |
+| F111 | Nit | all three | D8, R22 | `startswith("gpu")` lets `gpu` and `gpux` through to exit 1 instead of 2; bare `gpu`, which Paddle accepts, is rejected | fixed: CLI accepts `gpu` or `gpu:N` only, adapter maps `gpu` to `gpu:0`; usage-error cases `gpux`, `GPU:0`, `gpu:`; `test_a_bare_gpu_is_the_first_gpu`; D8 and decision log |
+| F112 | Nit | all three | R9 | `SCANSCRIBE_MODEL_TESTS=1` turns off the whole session leak check, Paddle included | fixed: with the model tests on, only the Docling packages are exempt; session-check cases for `paddle` and `paddleocr` with the variable set |
+| F113 | Nit | contract, scope | R10, task 2.2 | R10's scenario (two `extract` calls, one build) is split across two tests; `FakeDocumentFactory.builds` unused; fake engine has no build counter | fixed: `test_one_loaded_engine_builds_its_model_once_over_two_extract_calls` (real adapter, fake modules); unused `FakeDocumentFactory.builds` removed (its `calls` counts builds) |
+| F114 | Nit | contract, scope | R21, R22 | R21 and R22 scenario 1 are tested at loader level only, not through `run()` (exit 1, one line, no output) | fixed: `test_no_gpu_exits_1_with_one_line_naming_paddle_and_no_output`, `test_a_model_missing_offline_exits_1_with_its_line_and_no_output` |
+| F115 | Nit | contract | R3 | R3 scenario 2 uses a fake factory instead of `no_paddle` with the real `load_engine` | fixed: the test uses `no_paddle` with the real `load_engine` |
+| F116 | Nit | contract | D2 | `set(ContentLayer)` includes background, invisible and notes in the installed docling-core, not just body and furniture (verified) | fixed: `blocks_from` passes body and furniture only; the fake `ContentLayer` has all five members |
+| F117 | Nit | all three | D1, R13 | `extract_source` doesn't check `batch_size >= 1` or that `read_pages` returns one result per page with matching numbers; repeated numbers collapse in the adapter | fixed: `extract_source` raises on `batch_size` below 1 and on results that don't match the pages asked for (`_read_batch`); tests in `test_extract.py`; D1 |
+| F118 | Nit | contract | R18 | `_report_flags` uses `elif`; a third-party result with both flags gets one line | fixed: two checks; `test_a_page_with_both_flags_gets_both_lines` |
+| F119 | Nit | failure | R18 | Flag lines print after `write_atomic`; a stop in that window leaves truncated pages unreported | accepted: the plan sets this order and the window is tiny |
+| F120 | Nit | contract | D3 | D3 says an exception "closes the source"; `extract_source` leaves that to `extract` and the CLI | accepted: matches `ocr_source`; the caller owns the source; docstring now says so |
+| F121 | Nit | contract | R1 | The diff renames and parametrizes an existing test; R1 says only the pinned lists gain entries | accepted: task 2.2 sanctions the change |
+| F122 | Nit | contract | R12 | Without `unshare` the offline model test runs with the network up and still passes | fixed: the offline test skips without `unshare` |
+| F123 | Nit | contract | tracking | `plan.md` Phases table shows phase 02 at 0/12 | fixed: Phases table shows 12/12 |
+| F124 | Nit | contract | task 3.1 | `_forget_adapter` duplicated; `fake_docling` and `no_docling` live in a test file, not conftest | fixed: `FakeDocling`, `fake_docling` and `no_docling` moved to conftest; one `_forget_adapter(name)` |
+| F125 | Nit | contract | task 3.3 | The `PdfSource.close` spy is copied three times | fixed: `closed_sources` fixture in conftest, used by `test_api.py` and `test_extract.py` |
+| F126 | Nit | contract | D1, R3 | `load_document_engine` repeats `load_engine`'s sequence and already matches module names differently | fixed: `_import_adapter` shared by both loaders, matching exact package names as Paddle did (`test_a_broken_paddle_install_is_not_reported_as_missing` kept passing) |
+| F127 | Nit | contract | D8 | `resolve_device` duplicated between the adapters | accepted: D8 makes the rules differ |
+| F128 | Nit | failure | R21, R22 | With the real loader, `Using device:` precedes the R21 error line | accepted: Paddle does the same; the error itself is one line (now tested) |
+| F129 | Nit | failure | ADR-0002 | `redirect_stdout` is process-wide; threads in one process could restore the wrong stream | accepted: ADR-0002 allows one job per process; Paddle uses the same pattern |
+| F130 | Nit | failure | R22 | A visible but full GPU fails with a raw CUDA out-of-memory line | accepted: R22 covers having no GPU |
+| F131 | Nit | failure | R13 | SIGKILL during `write_atomic` leaves an orphan temp file (predates the diff) | accepted: predates the phase |
+| F132 | Nit | scope | R18, R11 | Flags and "the run goes on" tested only within one batch, not across a batch boundary | fixed: `test_flags_and_the_run_carry_across_batches` |
+| F133 | Nit | scope | R13 | The page-2 failure test uses `batch_size=1`, not the shipped 4 | fixed: the failure test also runs with the shipped batch of 4 |
+
+Fixes applied as proposed by the owner, 2026-12-08. Each code fix was checked by reverting it: its
+test then fails (12 reverts). Suite: 268 passed, 4 skipped; with `SCANSCRIBE_MODEL_TESTS=1` on
+`gpu:0` (RTX 3060), 272 passed. Every reviewer completed and no Blocker or Major is open:
+`impl_review` is `passed`. F111 and F117 change D8 and D1, so the plan and phase 02 are back to
+`design_review: changes-requested`.
