@@ -197,7 +197,7 @@ scanscribe in/panorama-sample.pdf -o out/panorama-sample-docling.txt --engine do
 
 Run by the coding agent on 2026-12-09 at `1757e34`, same machine as above, on `gpu:0` (RTX 3060 12 GB, otherwise idle at 26 MiB) unless a row says `cpu`. Each engine ran in its own environment: `uv sync --locked --extra gpu`, `--extra cpu` and `--extra docling`, each in a separate `UV_PROJECT_ENVIRONMENT`. Docling used its defaults (batches of 4), with the model already in the Hugging Face cache.
 
-### Task 1.2: the self-made set (12 pages, 1,291 words)
+### Task 1.1: the self-made set (12 pages, 1,291 words)
 
 ```bash
 measure.py -- <env>/bin/scanscribe set [-o …]                                      # Paddle
@@ -241,7 +241,28 @@ Speed and memory (`measure.py`):
 
 - Docling's text and structure scores are the same as phase 01's prototype on this set; scanscribe's own Docling engine reproduces them.
 - Docling's first run had the slowest cold load (8.7 s), the only run after the environment was built; the rest took 4.7 to 5.0 s.
-- **Local set and the 9-page English chapter:** not yet run. They wait for the owner's ground truth (task 1.1).
+- **Local set and the 9-page English chapter:** dropped on 2026-12-09 by the owner's choice, so no real page is scored. Every result here comes from the self-made pages (plan Decision log, Risks).
+
+### Task 1.2: requirements against their thresholds
+
+Each requirement is judged on the self-made set, folder and PDF runs alike, on `gpu:0`.
+
+| Requirement | Threshold | Result | Verdict |
+| --- | --- | --- | --- |
+| R14 · WER close to Paddle's | ≤ 1 pp above Paddle `gpu` | Docling 0.39% vs Paddle 30.21% (folder), 0.46% vs 30.52% (PDF): about 30 pp below | **pass** |
+| R19 · WER low on its own | < 3% | 0.39% (folder), 0.46% (PDF) | **pass** |
+| R15 · Invents almost no text | inserted words ≤ 0.5% | 0.39% (folder), 0.46% (PDF) | **pass**, with little headroom |
+| R20 · Never loops | 0 looping pages | 0 (folder), 0 (PDF) | **pass** |
+| R16 · Reading order, two-column pages | ≥ 95% | 4 / 4 (100%) | **pass** |
+| R16 · Headings as heading blocks | ≥ 90% | 14 / 14 (100%) | **pass** |
+| R16 · Table cells | ≥ 90% | 40 / 40 (100%) | **pass** |
+| R16 · Footnote words, none in a body block | ≥ 95%, 0 merged | 38 / 38 (100%), 0 merged | **pass** |
+| R16 · Equations as equation blocks | ≥ 80% | 6 / 6 (100%) | **pass** |
+| R17 · Peak VRAM | ≤ 8 GB | 4.29 GiB | **pass** |
+| R17 · Warm rate | ≥ 0.5 pages/s | 0.76 to 0.78 pages/s | **pass** |
+| R17 · Cached cold load | ≤ 60 s | 4.7 to 8.7 s | **pass** |
+
+Every requirement passes, so under D9 the README calls Docling supported (task 2.1).
 
 ### Task 2.2: the base install pulls no engine and no weights
 

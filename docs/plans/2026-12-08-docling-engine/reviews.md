@@ -238,3 +238,10 @@ formats, about 23 s each: 7 page markers in order in text, Markdown and HTML; 62
 with page numbers and boxes in JSON; 8 headings and 4 tables in both Markdown and HTML, matching the
 JSON; no page cut off, undecodable or unrendered; the text output equals the JSON blocks' text.
 No book text was recorded.
+
+## 2026-12-09 · waiver · phase 04 · design review after update
+The owner dropped the local set and the 9-page chapter from phase 04: R14, R15, R17, R19 and R20
+are judged on the self-made set only, and Docling is called supported if they pass (D9). This
+changes approved requirements, which would set the design review to `changes-requested`. Owner's
+choice: no new design review, because the change narrows scope and adds no design. Overridden: a
+fresh-context review of the narrowed criteria and of the real-page Risk.

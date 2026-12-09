@@ -182,7 +182,8 @@ were chosen:
 - **VRAM ≤ 8 GB:** leaves 4 GB of the 12 GB card for the desktop and other work.
 - **≥ 0.5 pages/s warm:** a 300-page book in ~10 min.
 - **No CPU limit:** dropped on 2026-12-08, when Docling became GPU-only (D8, R22).
-- **Per set, not pooled:** the local set is smaller and harder, and pooling would let the clean
+- **Per set, not pooled:** (the local set was dropped on 2026-12-09; only the self-made set is
+  scored.) The local set is smaller and harder, and pooling would let the clean
   self-made pages hide a bad local result. Paddle's baseline on both sets is measured in phase 01
   (self-made) and phase 04 (local), with the same `score.py`.
 
