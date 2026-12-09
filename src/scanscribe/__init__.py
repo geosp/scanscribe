@@ -24,7 +24,7 @@ from scanscribe.output import export_document, format_pages
 from scanscribe.pages import IMAGE_EXTENSIONS, PageSource, open_source
 from scanscribe.results import BBox, Block, BlockKind, DocumentResult, PageResult
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 EXPERIMENTAL: frozenset[str] = frozenset()
 """Public names outside the semver promise: none since 0.3.0, when Docling became supported (D9)."""

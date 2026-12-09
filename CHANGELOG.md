@@ -2,7 +2,7 @@
 
 Notable changes to scanscribe, newest first. The library API follows [semantic versioning](https://semver.org) from `v0.1.0`; see [README.md](README.md#use-as-a-library). Releases before this file are the `v0.1.0` and `v0.2.0` tags.
 
-## Unreleased
+## 0.3.0 · 2026-12-09
 
 Granite Docling as a second, supported engine ([#19](https://github.com/geosp/scanscribe/issues/19)).
 
@@ -18,4 +18,4 @@ Granite Docling as a second, supported engine ([#19](https://github.com/geosp/sc
 
 ### Changed
 
-- With `--engine docling`, a cancel raised from the progress callback stops after the batch of up to 4 pages being read, not after the current page. Paddle still stops between pages. See the draft [ADR-0004](docs/adrs/0004-second-engine-and-experimental-api.md).
+- With `--engine docling`, a cancel raised from the progress callback stops after the batch of up to 4 pages being read, not after the current page. Paddle still stops between pages. See [ADR-0004](docs/adrs/0004-second-engine-and-experimental-api.md).

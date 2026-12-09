@@ -24,8 +24,7 @@ Depend on scanscribe through a Git tag, never a branch. uv doesn't inherit extra
 `[tool.uv] conflicts`, indexes or `[tool.uv.sources]` from a dependency, so a project that depends
 on scanscribe copies them from the tag it pins.
 
-Up to `v0.2.0` there are two extras. The Docling engine adds a third, `docling`, first in the tag
-after `v0.2.0` (planned as `v0.3.0`).
+Up to `v0.2.0` there are two extras. The Docling engine adds a third, `docling`, from `v0.3.0`.
 
 - **A project that stays on Paddle** keeps its `cpu` and `gpu` extras and its two-extra
   `conflicts` rule when it moves to that tag. Its lock then holds no PyTorch or docling-core.

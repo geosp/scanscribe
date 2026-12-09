@@ -284,7 +284,7 @@ Limits:
 To depend on scanscribe from another uv project, pin a tag, then copy the engine settings from this repository's `pyproject.toml`: the `cpu` and `gpu` extras, the `[tool.uv] conflicts` rule, the `paddlepaddle-cu126` index and its `[tool.uv.sources]` entry. To offer Docling too, add the `docling` extra and list all three extras in the `conflicts` rule. uv doesn't inherit those settings from a dependency; [docs/integration.md](docs/integration.md) has the details.
 
 ```toml
-dependencies = ["scanscribe @ git+https://github.com/geosp/scanscribe@v0.2.0"]
+dependencies = ["scanscribe @ git+https://github.com/geosp/scanscribe@v0.3.0"]
 ```
 
 ## Book material
