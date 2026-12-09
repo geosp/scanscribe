@@ -7,12 +7,16 @@ tests need no real OCR.
 
 from __future__ import annotations
 
+import contextlib
+import enum
+import os
 import random
 import sys
 import types
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pypdfium2 as pdfium
@@ -21,6 +25,8 @@ from numpy.typing import NDArray
 from PIL import Image
 
 import scanscribe
+from scanscribe.engine import PageImage
+from scanscribe.results import Block, PageResult
 
 pytest_plugins = ["pytester"]
 
@@ -187,6 +193,82 @@ def make_factory() -> Callable[..., FakeFactory]:
     return make
 
 
+# --- Fake Docling engine (docling plan, phase 02) ------------------------------------------
+
+
+@dataclass
+class FakeDocumentEngine:
+    """A `DocumentEngine` that reads colors instead of text, a batch at a time.
+
+    By default each page becomes one paragraph block naming the palette color nearest to its
+    center pixel, as `FakeEngine` does. `blocks` scripts a page's blocks by page number;
+    `truncate` and `decode_errors` flag pages (R11, R23); `fail_on_batch` makes the Nth
+    `read_pages` call (1-based) raise `error`. `batches` records the page numbers of each call.
+    """
+
+    name: str = "docling-fake"
+    model_revision: str = "fake-revision"
+    batch_size: int = 4
+    blocks: dict[int, list[Block]] = field(default_factory=dict)
+    truncate: set[int] = field(default_factory=set)
+    decode_errors: set[int] = field(default_factory=set)
+    fail_on_batch: int | None = None
+    error: BaseException = field(default_factory=lambda: RuntimeError("engine failed"))
+    batches: list[list[int]] = field(default_factory=list)
+
+    def read_pages(self, pages: Sequence[tuple[int, PageImage]]) -> list[PageResult]:
+        assert 0 < len(pages) <= self.batch_size, f"batch of {len(pages)} pages"
+        self.batches.append([number for number, _image in pages])
+        if self.fail_on_batch is not None and len(self.batches) == self.fail_on_batch:
+            raise self.error
+        results = []
+        for number, image in pages:
+            if number in self.truncate or number in self.decode_errors:
+                blocks: tuple[Block, ...] = ()
+            elif number in self.blocks:
+                blocks = tuple(self.blocks[number])
+            else:
+                height, width = image.shape[:2]
+                color = nearest_color(image[height // 2, width // 2])
+                blocks = (Block(kind="paragraph", text=color, order=0),)
+            results.append(
+                PageResult(
+                    number=number,
+                    blocks=blocks,
+                    truncated=number in self.truncate,
+                    decode_error=number in self.decode_errors,
+                )
+            )
+        return results
+
+
+@dataclass
+class FakeDocumentFactory:
+    """A document engine factory that records its calls; each call is one engine built."""
+
+    engine: FakeDocumentEngine = field(default_factory=FakeDocumentEngine)
+    calls: list[str | None] = field(default_factory=list)
+
+    def __call__(self, device: str | None) -> FakeDocumentEngine:
+        self.calls.append(device)
+        return self.engine
+
+
+@pytest.fixture
+def doc_factory() -> FakeDocumentFactory:
+    return FakeDocumentFactory()
+
+
+@pytest.fixture
+def make_doc_factory() -> Callable[..., FakeDocumentFactory]:
+    """Builds a `FakeDocumentFactory` whose engine takes `FakeDocumentEngine`'s arguments."""
+
+    def make(**engine_kwargs: object) -> FakeDocumentFactory:
+        return FakeDocumentFactory(engine=FakeDocumentEngine(**engine_kwargs))
+
+    return make
+
+
 # --- Fake Paddle modules (phase 02) --------------------------------------------------------
 
 
@@ -203,10 +285,11 @@ class FakePaddle:
     inputs: list[NDArray[np.uint8]] = field(default_factory=list)
 
 
-def _forget_adapter() -> None:
-    sys.modules.pop("scanscribe.paddle_engine", None)
-    if hasattr(scanscribe, "paddle_engine"):
-        delattr(scanscribe, "paddle_engine")
+def _forget_adapter(name: str = "paddle_engine") -> None:
+    """Drop `scanscribe.<name>` from `sys.modules` and the package, so the next import is fresh."""
+    sys.modules.pop(f"scanscribe.{name}", None)
+    if hasattr(scanscribe, name):
+        delattr(scanscribe, name)
 
 
 @pytest.fixture
@@ -256,16 +339,319 @@ def no_paddle(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     _forget_adapter()
 
 
-# --- No real Paddle (R13) ------------------------------------------------------------------
+# --- Fake Docling modules (docling plan, phase 02) ------------------------------------------
+
+EOS, PAD, BAD, UTT = 99, 98, 50, 97
+"""Fake token ids: end of text, padding, output the decoder rejects, a second stop token."""
+DOCLING_COLORS = list(PALETTE)
+
+
+@dataclass
+class FakeDocling:
+    """Controls and records the fake torch, torchvision, transformers and docling-core modules.
+
+    The fake model "reads" a page by the palette color at its center (as `FakeEngine` does) and
+    emits token ids that the fake tokenizer decodes to `DOC:<color>`; any other token left in a
+    row decodes as junk the deserializer rejects. Like Transformers' `generate`, it pads a row
+    that stopped early after its stop token, with `filler`.
+    """
+
+    cuda: bool = True
+    gpus: int = 1
+    fine: set[str] = field(default_factory=set)
+    """Colors the density router sends to the fine route."""
+    loop: set[str] = field(default_factory=set)
+    """Colors whose generation never stops before the cap; their cut-off output won't decode."""
+    loop_decodes: set[str] = field(default_factory=set)
+    """Looping colors whose cut-off output still decodes."""
+    bad: set[str] = field(default_factory=set)
+    """Colors whose output the decoder rejects with ValueError."""
+    crash: set[str] = field(default_factory=set)
+    """Colors whose decoded document raises KeyError while its items are read."""
+    tokenizer_pad: int | None = PAD
+    """The tokenizer's `pad_token_id`."""
+    filler: int = PAD
+    """What `generate` pads a row that stopped early with (the generation config's pad)."""
+    stop: int = EOS
+    """The token rows stop on; the generation config lists both EOS and UTT as stop tokens."""
+    missing_model: bool = False
+    """`from_pretrained` fails as Transformers does for a model neither cached nor downloadable."""
+    load_error: BaseException | None = None
+    """Any other error `from_pretrained` raises."""
+    chatter: bool = False
+    loads: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    moved_to: list[str] = field(default_factory=list)
+    generated: list[tuple[list[str], bool, int]] = field(default_factory=list)
+    """(colors, fine route, max_new_tokens) for each generate call."""
+
+
+class _Inputs(dict[str, Any]):
+    def to(self, device: str, dtype: object = None) -> _Inputs:
+        return self
+
+
+def _module(name: str, **attrs: object) -> types.ModuleType:
+    module = types.ModuleType(name)
+    for key, value in attrs.items():
+        setattr(module, key, value)
+    return module
+
+
+class FakeContentLayer(enum.StrEnum):
+    """docling-core's `ContentLayer`, with every member the installed version has."""
+
+    BODY = "body"
+    FURNITURE = "furniture"
+    BACKGROUND = "background"
+    INVISIBLE = "invisible"
+    NOTES = "notes"
+
+
+def _docling_modules(state: FakeDocling) -> dict[str, types.ModuleType]:
+    torch = _module(
+        "torch",
+        bfloat16="bfloat16",
+        cuda=types.SimpleNamespace(
+            is_available=lambda: state.cuda, device_count=lambda: state.gpus if state.cuda else 0
+        ),
+        inference_mode=contextlib.nullcontext,
+    )
+
+    class Tokenizer:
+        eos_token_id = EOS
+        padding_side = "right"
+
+        @property
+        def pad_token_id(self) -> int | None:
+            return state.tokenizer_pad
+
+    class Processor:
+        tokenizer = Tokenizer()
+
+        def apply_chat_template(
+            self,
+            conversations: list[Any],
+            *,
+            add_generation_prompt: bool,
+            tokenize: bool,
+            return_dict: bool,
+            return_tensors: str,
+            processor_kwargs: dict[str, Any],
+        ) -> _Inputs:
+            # No **kwargs: Transformers 5 warns on every call about a processor argument
+            # passed loose instead of in processor_kwargs, so here it is a TypeError.
+            assert processor_kwargs["padding"] is True
+            colors = []
+            for conversation in conversations:
+                image = conversation[0]["content"][0]["image"]
+                array = np.asarray(image)
+                colors.append(nearest_color(array[array.shape[0] // 2, array.shape[1] // 2]))
+            prompt = np.full((len(colors), 3), 7)
+            return _Inputs(
+                input_ids=prompt,
+                pixel_values=colors,
+                pixel_attention_mask=None,
+                fine=processor_kwargs["fine_route"],
+            )
+
+        def decode(self, tokens: list[int], skip_special_tokens: bool) -> str:
+            if not tokens:
+                return ""
+            if tokens[0] == BAD:
+                return "BAD"
+            first = tokens[0]
+            junk = "".join(f"<{t}>" for t in tokens if t != first)
+            return "DOC:" + DOCLING_COLORS[first - 10] + junk
+
+    class Model:
+        generation_config = types.SimpleNamespace(eos_token_id=[EOS, UTT])
+
+        def __init__(self) -> None:
+            self.model = types.SimpleNamespace(predict_fine_route=self._route)
+
+        def _route(self, colors: list[str], _mask: object) -> list[bool]:
+            return [color in state.fine for color in colors]
+
+        def to(self, device: str) -> Model:
+            state.moved_to.append(device)
+            return self
+
+        def eval(self) -> Model:
+            return self
+
+        def generate(
+            self,
+            *,
+            input_ids: NDArray[Any],
+            pixel_values: list[str],
+            max_new_tokens: int,
+            **kw: Any,
+        ) -> NDArray[Any]:
+            if state.chatter:
+                print("generating")
+            state.generated.append((list(pixel_values), kw["fine"], max_new_tokens))
+            rows = []
+            for color in pixel_values:
+                if color in state.loop:
+                    rows.append([10 + DOCLING_COLORS.index(color)] * max_new_tokens)
+                elif color in state.bad:
+                    rows.append([BAD, state.stop])
+                else:
+                    rows.append([10 + DOCLING_COLORS.index(color), state.stop])
+            width = max(len(row) for row in rows)
+            padded = [row + [state.filler] * (width - len(row)) for row in rows]
+            return np.concatenate([input_ids, np.array(padded)], axis=1)
+
+    def from_pretrained(kind: str, factory: Any) -> Any:
+        def load(name: str, **kwargs: Any) -> Any:
+            if state.chatter:
+                print(f"loading {kind}")
+            if state.load_error is not None:
+                raise state.load_error
+            if state.missing_model:
+                # Transformers wraps huggingface_hub's LocalEntryNotFoundError, an errno-less
+                # FileNotFoundError, in an errno-less OSError.
+                raise OSError("We couldn't connect to 'https://huggingface.co'") from (
+                    FileNotFoundError("Cannot find the requested files in the disk cache")
+                )
+            state.loads.append((kind, {"name": name, **kwargs}))
+            return factory()
+
+        return load
+
+    transformers = _module(
+        "transformers",
+        AutoProcessor=types.SimpleNamespace(
+            from_pretrained=from_pretrained("processor", Processor)
+        ),
+        AutoModelForImageTextToText=types.SimpleNamespace(
+            from_pretrained=from_pretrained("model", Model)
+        ),
+    )
+
+    def item(label: str, text: str, **extra: Any) -> Any:
+        return types.SimpleNamespace(label=f"DocItemLabel.{label.upper()}", text=text, **extra)
+
+    class Doc:
+        def __init__(self, color: str) -> None:
+            self.color = color
+            self.pages = {
+                1: types.SimpleNamespace(size=types.SimpleNamespace(width=200, height=100))
+            }
+
+        def iterate_items(
+            self, included_content_layers: set[FakeContentLayer]
+        ) -> Iterator[tuple[Any, int]]:
+            assert included_content_layers == {FakeContentLayer.BODY, FakeContentLayer.FURNITURE}
+            if self.color in state.crash:
+                raise KeyError("page_no")
+            if self.color == "blue":
+                box = types.SimpleNamespace(l=20, t=90, r=180, b=70, coord_origin="BOTTOMLEFT")
+                box.to_top_left_origin = lambda page_height: types.SimpleNamespace(
+                    l=20, t=page_height - 90, r=180, b=page_height - 70, coord_origin="TOPLEFT"
+                )
+                prov = [types.SimpleNamespace(page_no=1, bbox=box)]
+                yield item("section_header", "Blue heading", level=1, prov=prov), 1
+            if self.color == "green":
+                grid = [
+                    [types.SimpleNamespace(text=t) for t in row] for row in (["a", "b"], ["c", "d"])
+                ]
+                yield item("table", "", data=types.SimpleNamespace(grid=grid), prov=[]), 1
+            yield item("code", "x = 1", prov=[]), 1
+            yield item("picture", "", prov=[]), 1
+            yield item("text", self.color, prov=[]), 1
+
+    class Deserializer:
+        def deserialize_str(self, text: str) -> Doc:
+            color = text[4:]
+            cut_off = color in state.loop and color not in state.loop_decodes
+            if not text.startswith("DOC:") or color not in PALETTE or color in state.bad or cut_off:
+                raise ValueError("Invalid DocLang XML")
+            return Doc(color)
+
+    return {
+        "torch": torch,
+        "torchvision": _module("torchvision"),
+        "transformers": transformers,
+        "docling_core": _module("docling_core"),
+        "docling_core.transforms": _module("docling_core.transforms"),
+        "docling_core.transforms.deserializer": _module("docling_core.transforms.deserializer"),
+        "docling_core.transforms.deserializer.doclang": _module(
+            "docling_core.transforms.deserializer.doclang", DocLangDocDeserializer=Deserializer
+        ),
+        "docling_core.types": _module("docling_core.types"),
+        "docling_core.types.doc": _module("docling_core.types.doc", ContentLayer=FakeContentLayer),
+        "docling_core.types.doc.base": _module(
+            "docling_core.types.doc.base",
+            CoordOrigin=types.SimpleNamespace(BOTTOMLEFT="BOTTOMLEFT"),
+        ),
+    }
+
+
+@pytest.fixture
+def fake_docling(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeDocling]:
+    """Installs fake Docling-stack modules and a fresh `scanscribe.docling_engine` import.
+
+    As with `fake_paddle`, the adapter is forgotten before and after each test.
+    """
+    state = FakeDocling()
+    _forget_adapter("docling_engine")
+    for name, module in _docling_modules(state).items():
+        monkeypatch.setitem(sys.modules, name, module)
+    yield state
+    _forget_adapter("docling_engine")
+
+
+@pytest.fixture
+def no_docling(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Makes the Docling stack fail to import, whatever is installed (docling plan R3)."""
+    _forget_adapter("docling_engine")
+    for name in ("torch", "torchvision", "transformers", "docling_core"):
+        monkeypatch.setitem(sys.modules, name, None)
+    yield
+    _forget_adapter("docling_engine")
+
+
+# --- A spy on closing a PDF source -------------------------------------------------------------
+
+
+@pytest.fixture
+def closed_sources(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+    """Records each `PdfSource.close` call, which still closes the source."""
+    from scanscribe import pages
+
+    closed: list[bool] = []
+    original_close = pages.PdfSource.close
+
+    def close(self: pages.PdfSource) -> None:
+        closed.append(True)
+        original_close(self)
+
+    monkeypatch.setattr(pages.PdfSource, "close", close)
+    return closed
+
+
+# --- No real engine packages (R13; docling plan R9) -----------------------------------------------
+
+
+ENGINE_PACKAGES = ("paddle", "paddleocr", "torch", "torchvision", "transformers", "docling_core")
+"""Packages only an engine adapter may import, and only when it loads (R13; docling plan R9)."""
+
+DOCLING_PACKAGES = ("torch", "torchvision", "transformers", "docling_core")
+"""The packages the model tests may import (docling plan R9)."""
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    """Fail the run if any test imported the real `paddle` or `paddleocr` (R13).
+    """Fail the run if any test imported a real engine package (R13; docling plan R9).
 
     Fakes are removed after each test, so anything left in `sys.modules` is real. This sets the
     exit status instead of asserting, which pytest would report as an internal error.
     """
-    leaked = sorted(name for name in ("paddle", "paddleocr") if sys.modules.get(name) is not None)
+    checked = ENGINE_PACKAGES
+    if os.environ.get("SCANSCRIBE_MODEL_TESTS") == "1":
+        # The real-model tests import the Docling stack on purpose (tests/test_model.py).
+        checked = tuple(name for name in ENGINE_PACKAGES if name not in DOCLING_PACKAGES)
+    leaked = sorted(name for name in checked if sys.modules.get(name) is not None)
     if leaked:
         reporter = session.config.pluginmanager.get_plugin("terminalreporter")
         message = f"R13: the test run imported the real {', '.join(leaked)}"

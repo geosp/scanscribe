@@ -144,6 +144,25 @@ The public API is exactly the names in `scanscribe.__all__`:
 
 It follows [semantic versioning](https://semver.org) from `v0.1.0`; everything else is internal. The package ships `py.typed`.
 
+### Granite Docling (experimental)
+
+With the `docling` extra (`uv sync --extra docling`, NVIDIA GPU on Linux), a second engine reads whole pages into structured results:
+
+```python
+from scanscribe import export_document, extract, load_document_engine
+
+engine = load_document_engine(None)  # the first GPU; InputError if there is no usable one
+result = extract("in/my-book.pdf", engine, dpi=200, on_page=progress)
+text = export_document(result, "text")  # the same page-marked text the command writes
+for page in result.pages:
+    if page.truncated or page.decode_error:
+        print("check page", page.number)
+```
+
+`extract` returns a `DocumentResult` whose `PageResult`s hold `Block`s (kind, text, reading order, and heading level, table cells and box when the model gives them). Pages are read in batches of 4, so an exception from `on_page` stops the run after at most the batch being read. For more control, open the input with `open_source(path, dpi, 1)` and call `extract_source(source, engine, on_page=...)`.
+
+These names are **experimental** and may change in a minor version until Docling is marked supported: `load_document_engine`, `extract`, `extract_source`, `export_document`, `DocumentEngine`, `DocumentEngineFactory`, `DocumentResult`, `PageResult`, `Block`, `BlockKind` and `BBox` (also listed in `scanscribe.EXPERIMENTAL`).
+
 Limits:
 
 - **One OCR job per process at a time.** While it runs, the PaddleOCR engine sends the whole process's stdout to stderr, and PDF rendering (pdfium) isn't safe from two threads.

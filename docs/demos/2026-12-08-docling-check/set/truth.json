@@ -1,0 +1,1415 @@
+{
+ "schema_version": 1,
+ "pages": [
+  {
+   "number": 1,
+   "file": "page01.png",
+   "language": "en",
+   "layout": "one-column",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 1,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Self-made Test Pages",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.0364,
+      0.232,
+      0.0489
+     ]
+    },
+    {
+     "page": 1,
+     "order": 1,
+     "kind": "heading",
+     "text": "The Mill by the River",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.103,
+      0.4992,
+      0.1421
+     ]
+    },
+    {
+     "page": 1,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "The river carried seven paper boats past the old mill. Children followed them along the bank, counting each one as it slipped under the wooden bridge. Nobody knew who had folded them, but every boat had a small blue star drawn on its side.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.1673,
+      0.8922,
+      0.2678
+     ]
+    },
+    {
+     "page": 1,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "Morning light fell across the kitchen table and the open map. The miller traced the road to the market with one finger and decided to leave before the bells rang. He packed two sacks of flour, a jar of honey and a lantern for the way back.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.2885,
+      0.9039,
+      0.3629
+     ]
+    },
+    {
+     "page": 1,
+     "order": 4,
+     "kind": "heading",
+     "text": "Morning at the Market",
+     "level": 2,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.3909,
+      0.4207,
+      0.4202
+     ]
+    },
+    {
+     "page": 1,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "She counted forty-two steps between the gate and the well. At the top of the square the baker had already opened his door, and the smell of warm bread reached the fountain. Every Tuesday he left a loaf on the step for whoever came first.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.44,
+      0.8963,
+      0.5405
+     ]
+    },
+    {
+     "page": 1,
+     "order": 6,
+     "kind": "footnote",
+     "text": "1 The mill was rebuilt twice after the spring floods.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.88,
+      0.4323,
+      0.8946
+     ]
+    },
+    {
+     "page": 1,
+     "order": 7,
+     "kind": "page_footer",
+     "text": "1",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9527,
+      0.5039,
+      0.9653
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "file": "page02.png",
+   "language": "es",
+   "layout": "one-column",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 2,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Páginas de Prueba Propias",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.0364,
+      0.266,
+      0.0489
+     ]
+    },
+    {
+     "page": 2,
+     "order": 1,
+     "kind": "heading",
+     "text": "El Molino junto al Río",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.103,
+      0.5139,
+      0.1421
+     ]
+    },
+    {
+     "page": 2,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "El niño guardó la canción en una caja de cartón azul. Cada tarde la abría junto al molino y la cantaba en voz baja para que nadie más la oyera. Su abuela decía que las canciones guardadas duran más.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.1673,
+      0.9018,
+      0.2417
+     ]
+    },
+    {
+     "page": 2,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "La señora Núñez cruzó el puente antes del amanecer. Llevaba una cesta con pan, queso y dos naranjas para el camino. En la otra orilla la esperaban sus hermanos con el carro lleno de leña.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.2624,
+      0.9031,
+      0.3368
+     ]
+    },
+    {
+     "page": 2,
+     "order": 4,
+     "kind": "heading",
+     "text": "La Mañana en el Mercado",
+     "level": 2,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.3648,
+      0.465,
+      0.3941
+     ]
+    },
+    {
+     "page": 2,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "Había ocho pájaros sobre el tejado de la estación vieja. Cuando pasó el tren de las nueve volaron todos a la vez hacia la plaza. Allí el panadero ya había abierto su puerta.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.4139,
+      0.8969,
+      0.4884
+     ]
+    },
+    {
+     "page": 2,
+     "order": 6,
+     "kind": "footnote",
+     "text": "1 La estación se cerró durante tres inviernos seguidos.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.88,
+      0.4505,
+      0.8946
+     ]
+    },
+    {
+     "page": 2,
+     "order": 7,
+     "kind": "page_footer",
+     "text": "2",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9527,
+      0.5039,
+      0.9653
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "file": "page03.png",
+   "language": "en",
+   "layout": "two-column",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 3,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Self-made Test Pages",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.0333,
+      0.2242,
+      0.0459
+     ]
+    },
+    {
+     "page": 3,
+     "order": 1,
+     "kind": "heading",
+     "text": "Notes on the Valley",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.103,
+      0.4055,
+      0.1379
+     ]
+    },
+    {
+     "page": 3,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "A quiet wind moved the wheat like a slow green tide. The farmers say the valley breathes twice a day, once at dawn and once before the evening rain. Their fields climb the hills in narrow steps that catch the water as it runs down.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.1648,
+      0.4754,
+      0.307
+     ]
+    },
+    {
+     "page": 3,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "The lantern swung twice before the storm reached the hill. Shepherds read the clouds the way sailors read the sea, and they rarely wait for the first drop before calling the flock home.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.3261,
+      0.4521,
+      0.4439
+     ]
+    },
+    {
+     "page": 3,
+     "order": 4,
+     "kind": "paragraph",
+     "text": "In winter the river freezes near the mill but never in the middle. Skaters keep to the edges, where the ice is thick and white, and leave the dark water to the ducks.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.5239,
+      0.1648,
+      0.8976,
+      0.2827
+     ]
+    },
+    {
+     "page": 3,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "When spring returns the bridge is painted again, always the same faded red. The colour comes from clay dug behind the church, mixed with milk and a little salt.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.5239,
+      0.3018,
+      0.9133,
+      0.3955
+     ]
+    },
+    {
+     "page": 3,
+     "order": 6,
+     "kind": "page_footer",
+     "text": "3",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9558,
+      0.5039,
+      0.9683
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "file": "page04.png",
+   "language": "es",
+   "layout": "two-column",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 4,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Páginas de Prueba Propias",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.0333,
+      0.2582,
+      0.0459
+     ]
+    },
+    {
+     "page": 4,
+     "order": 1,
+     "kind": "heading",
+     "text": "Notas sobre el Valle",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.103,
+      0.4134,
+      0.1379
+     ]
+    },
+    {
+     "page": 4,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "Mañana iremos al mercado a comprar limones y café. Los puestos abren temprano y los mejores limones se venden antes de las ocho. Mi tía siempre elige los más pequeños porque dice que tienen más jugo.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.1648,
+      0.4691,
+      0.307
+     ]
+    },
+    {
+     "page": 4,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "El reloj de la plaza marcó las doce con un sonido grave. Los vecinos dejaron lo que hacían y miraron hacia la torre, porque el reloj llevaba un mes parado.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.3261,
+      0.462,
+      0.4197
+     ]
+    },
+    {
+     "page": 4,
+     "order": 4,
+     "kind": "paragraph",
+     "text": "Aquí termina el camino y empieza el bosque de pinos. Los leñadores conocen cada sendero y marcan los árboles con una cinta roja.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.5239,
+      0.1648,
+      0.9029,
+      0.2585
+     ]
+    },
+    {
+     "page": 4,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "En otoño el bosque se llena de setas y de visitantes con cestas. Nadie se lleva más de lo que necesita para la cena.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.5239,
+      0.2776,
+      0.9074,
+      0.347
+     ]
+    },
+    {
+     "page": 4,
+     "order": 6,
+     "kind": "page_footer",
+     "text": "4",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9558,
+      0.5039,
+      0.9683
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "file": "page05.png",
+   "language": "en",
+   "layout": "two-column-uneven",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 5,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Self-made Test Pages",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.0333,
+      0.2242,
+      0.0459
+     ]
+    },
+    {
+     "page": 5,
+     "order": 1,
+     "kind": "heading",
+     "text": "Notes on the Valley",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.103,
+      0.4055,
+      0.1379
+     ]
+    },
+    {
+     "page": 5,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "A quiet wind moved the wheat like a slow green tide. The farmers say the valley breathes twice a day, once at dawn and once before the evening rain. Their fields climb the hills in narrow steps that catch the water as it runs down.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.1648,
+      0.5404,
+      0.2827
+     ]
+    },
+    {
+     "page": 5,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "The lantern swung twice before the storm reached the hill. Shepherds read the clouds the way sailors read the sea, and they rarely wait for the first drop before calling the flock home.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.3018,
+      0.5422,
+      0.3955
+     ]
+    },
+    {
+     "page": 5,
+     "order": 4,
+     "kind": "paragraph",
+     "text": "In winter the river freezes near the mill but never in the middle. Skaters keep to the edges, where the ice is thick and white, and leave the dark water to the ducks.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.6016,
+      0.1648,
+      0.9086,
+      0.307
+     ]
+    },
+    {
+     "page": 5,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "When spring returns the bridge is painted again, always the same faded red. The colour comes from clay dug behind the church, mixed with milk and a little salt.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.6016,
+      0.3261,
+      0.904,
+      0.4682
+     ]
+    },
+    {
+     "page": 5,
+     "order": 6,
+     "kind": "footnote",
+     "text": "1 The mill was rebuilt twice after the spring floods.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.88,
+      0.4245,
+      0.8946
+     ]
+    },
+    {
+     "page": 5,
+     "order": 7,
+     "kind": "page_footer",
+     "text": "5",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9558,
+      0.5039,
+      0.9683
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "file": "page06.png",
+   "language": "es",
+   "layout": "two-column-uneven",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 6,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Páginas de Prueba Propias",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.0333,
+      0.2582,
+      0.0459
+     ]
+    },
+    {
+     "page": 6,
+     "order": 1,
+     "kind": "heading",
+     "text": "Notas sobre el Valle",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.103,
+      0.4134,
+      0.1379
+     ]
+    },
+    {
+     "page": 6,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "Mañana iremos al mercado a comprar limones y café. Los puestos abren temprano y los mejores limones se venden antes de las ocho. Mi tía siempre elige los más pequeños porque dice que tienen más jugo.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.1648,
+      0.3946,
+      0.3312
+     ]
+    },
+    {
+     "page": 6,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "El reloj de la plaza marcó las doce con un sonido grave. Los vecinos dejaron lo que hacían y miraron hacia la torre, porque el reloj llevaba un mes parado.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.3503,
+      0.3893,
+      0.4682
+     ]
+    },
+    {
+     "page": 6,
+     "order": 4,
+     "kind": "paragraph",
+     "text": "Aquí termina el camino y empieza el bosque de pinos. Los leñadores conocen cada sendero y marcan los árboles con una cinta roja.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4455,
+      0.1648,
+      0.8936,
+      0.2342
+     ]
+    },
+    {
+     "page": 6,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "En otoño el bosque se llena de setas y de visitantes con cestas. Nadie se lleva más de lo que necesita para la cena.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4455,
+      0.2533,
+      0.8773,
+      0.3227
+     ]
+    },
+    {
+     "page": 6,
+     "order": 6,
+     "kind": "footnote",
+     "text": "1 La estación se cerró durante tres inviernos seguidos.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0863,
+      0.88,
+      0.4426,
+      0.8946
+     ]
+    },
+    {
+     "page": 6,
+     "order": 7,
+     "kind": "page_footer",
+     "text": "6",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9558,
+      0.5039,
+      0.9683
+     ]
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "file": "page07.png",
+   "language": "en",
+   "layout": "table",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 7,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Self-made Test Pages",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.0364,
+      0.232,
+      0.0489
+     ]
+    },
+    {
+     "page": 7,
+     "order": 1,
+     "kind": "heading",
+     "text": "Bread Sold in One Week",
+     "level": 2,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.103,
+      0.4717,
+      0.1351
+     ]
+    },
+    {
+     "page": 7,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "The bakery kept a careful record of every loaf it sold. The table below shows one ordinary week in early autumn.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.1576,
+      0.8665,
+      0.2059
+     ]
+    },
+    {
+     "page": 7,
+     "order": 3,
+     "kind": "table",
+     "text": "Day White Rye Sweet\nMonday 40 12 8\nTuesday 55 15 10\nWednesday 38 9 6\nThursday 47 14 11",
+     "level": null,
+     "rows": [
+      [
+       "Day",
+       "White",
+       "Rye",
+       "Sweet"
+      ],
+      [
+       "Monday",
+       "40",
+       "12",
+       "8"
+      ],
+      [
+       "Tuesday",
+       "55",
+       "15",
+       "10"
+      ],
+      [
+       "Wednesday",
+       "38",
+       "9",
+       "6"
+      ],
+      [
+       "Thursday",
+       "47",
+       "14",
+       "11"
+      ]
+     ],
+     "bbox": [
+      0.0941,
+      0.2339,
+      0.9035,
+      0.4036
+     ]
+    },
+    {
+     "page": 7,
+     "order": 4,
+     "kind": "caption",
+     "text": "Table 1. Loaves sold at the bakery on each weekday.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.417,
+      0.5537,
+      0.4365
+     ]
+    },
+    {
+     "page": 7,
+     "order": 5,
+     "kind": "page_footer",
+     "text": "7",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9527,
+      0.5039,
+      0.9653
+     ]
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "file": "page08.png",
+   "language": "es",
+   "layout": "table",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 8,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Páginas de Prueba Propias",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.0364,
+      0.266,
+      0.0489
+     ]
+    },
+    {
+     "page": 8,
+     "order": 1,
+     "kind": "heading",
+     "text": "Pan Vendido en una Semana",
+     "level": 2,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.103,
+      0.5332,
+      0.1351
+     ]
+    },
+    {
+     "page": 8,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "La panadería anotaba con cuidado cada barra que vendía. La tabla muestra una semana normal de principios de otoño.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.1576,
+      0.885,
+      0.2059
+     ]
+    },
+    {
+     "page": 8,
+     "order": 3,
+     "kind": "table",
+     "text": "Día Blanco Centeno Dulce\nLunes 40 12 8\nMartes 55 15 10\nMiércoles 38 9 6\nJueves 47 14 11",
+     "level": null,
+     "rows": [
+      [
+       "Día",
+       "Blanco",
+       "Centeno",
+       "Dulce"
+      ],
+      [
+       "Lunes",
+       "40",
+       "12",
+       "8"
+      ],
+      [
+       "Martes",
+       "55",
+       "15",
+       "10"
+      ],
+      [
+       "Miércoles",
+       "38",
+       "9",
+       "6"
+      ],
+      [
+       "Jueves",
+       "47",
+       "14",
+       "11"
+      ]
+     ],
+     "bbox": [
+      0.0941,
+      0.2339,
+      0.9035,
+      0.4036
+     ]
+    },
+    {
+     "page": 8,
+     "order": 4,
+     "kind": "caption",
+     "text": "Tabla 1. Barras vendidas en la panadería cada día laborable.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.417,
+      0.638,
+      0.4365
+     ]
+    },
+    {
+     "page": 8,
+     "order": 5,
+     "kind": "page_footer",
+     "text": "8",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9527,
+      0.5039,
+      0.9653
+     ]
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "file": "page09.png",
+   "language": "en",
+   "layout": "equations",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 9,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Self-made Test Pages",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.0364,
+      0.232,
+      0.0489
+     ]
+    },
+    {
+     "page": 9,
+     "order": 1,
+     "kind": "heading",
+     "text": "Measuring the Wheel",
+     "level": 2,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.103,
+      0.4242,
+      0.1351
+     ]
+    },
+    {
+     "page": 9,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "The water wheel turns faster when the river is high. To compare one season with another, the miller wrote down a few simple rules.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.1576,
+      0.9025,
+      0.2059
+     ]
+    },
+    {
+     "page": 9,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "The first rule relates the energy of the falling water to its mass.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.2279,
+      0.7244,
+      0.2502
+     ]
+    },
+    {
+     "page": 9,
+     "order": 4,
+     "kind": "equation",
+     "text": "E = mc^{2}",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4439,
+      0.2685,
+      0.5561,
+      0.2992
+     ]
+    },
+    {
+     "page": 9,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "The second rule gives the length of the wheel's diagonal brace.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.3248,
+      0.7238,
+      0.3472
+     ]
+    },
+    {
+     "page": 9,
+     "order": 6,
+     "kind": "equation",
+     "text": "c^{2} = a^{2} + b^{2}",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.419,
+      0.3655,
+      0.581,
+      0.3961
+     ]
+    },
+    {
+     "page": 9,
+     "order": 7,
+     "kind": "paragraph",
+     "text": "The last rule adds the flour from the two grinding stones.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.4218,
+      0.6664,
+      0.4441
+     ]
+    },
+    {
+     "page": 9,
+     "order": 8,
+     "kind": "equation",
+     "text": "F = x_{1} + x_{2}",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4216,
+      0.4624,
+      0.5784,
+      0.4931
+     ]
+    },
+    {
+     "page": 9,
+     "order": 9,
+     "kind": "page_footer",
+     "text": "9",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4961,
+      0.9527,
+      0.5039,
+      0.9653
+     ]
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "file": "page10.png",
+   "language": "es",
+   "layout": "equations",
+   "size": [
+    1275,
+    1650
+   ],
+   "blocks": [
+    {
+     "page": 10,
+     "order": 0,
+     "kind": "page_header",
+     "text": "Páginas de Prueba Propias",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.0364,
+      0.266,
+      0.0489
+     ]
+    },
+    {
+     "page": 10,
+     "order": 1,
+     "kind": "heading",
+     "text": "Medir la Rueda",
+     "level": 2,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.103,
+      0.336,
+      0.1351
+     ]
+    },
+    {
+     "page": 10,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "La rueda del molino gira más deprisa cuando el río viene crecido. Para comparar una estación con otra, el molinero apuntó unas reglas sencillas.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.1576,
+      0.9039,
+      0.2059
+     ]
+    },
+    {
+     "page": 10,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "La primera regla relaciona la fuerza del agua con su masa.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.2279,
+      0.6787,
+      0.2502
+     ]
+    },
+    {
+     "page": 10,
+     "order": 4,
+     "kind": "equation",
+     "text": "F = m \\cdot a",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4352,
+      0.2685,
+      0.5648,
+      0.2992
+     ]
+    },
+    {
+     "page": 10,
+     "order": 5,
+     "kind": "paragraph",
+     "text": "La segunda regla da el área de la piedra de moler.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.3248,
+      0.5909,
+      0.3472
+     ]
+    },
+    {
+     "page": 10,
+     "order": 6,
+     "kind": "equation",
+     "text": "A = \\pi r^{2}",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4447,
+      0.3655,
+      0.5553,
+      0.3961
+     ]
+    },
+    {
+     "page": 10,
+     "order": 7,
+     "kind": "paragraph",
+     "text": "La última regla suma la harina de las dos piedras.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0941,
+      0.4218,
+      0.5903,
+      0.4441
+     ]
+    },
+    {
+     "page": 10,
+     "order": 8,
+     "kind": "equation",
+     "text": "H = h_{1} + h_{2}",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4177,
+      0.4624,
+      0.5823,
+      0.4931
+     ]
+    },
+    {
+     "page": 10,
+     "order": 9,
+     "kind": "page_footer",
+     "text": "10",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.4921,
+      0.9527,
+      0.5079,
+      0.9653
+     ]
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "file": "page11.png",
+   "language": "en",
+   "layout": "phone",
+   "size": [
+    1080,
+    2340
+   ],
+   "blocks": [
+    {
+     "page": 11,
+     "order": 0,
+     "kind": "heading",
+     "text": "A Letter from the Coast",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.0855,
+      0.6595,
+      0.114
+     ]
+    },
+    {
+     "page": 11,
+     "order": 1,
+     "kind": "paragraph",
+     "text": "Dear Ana, the boats came back early this morning with nets full of silver fish. The harbour smelled of salt and tar, and the gulls followed every cart up the hill.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.1402,
+      0.9029,
+      0.2487
+     ]
+    },
+    {
+     "page": 11,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "We walked to the lighthouse after lunch. The keeper showed us the great lens, which he cleans every evening with a soft cloth and a little vinegar.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.2761,
+      0.9037,
+      0.3846
+     ]
+    },
+    {
+     "page": 11,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "Tomorrow we take the slow train inland. I will write again from the valley, where the river turns the old mill.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.412,
+      0.9051,
+      0.4918
+     ]
+    }
+   ]
+  },
+  {
+   "number": 12,
+   "file": "page12.png",
+   "language": "es",
+   "layout": "phone",
+   "size": [
+    1080,
+    2340
+   ],
+   "blocks": [
+    {
+     "page": 12,
+     "order": 0,
+     "kind": "heading",
+     "text": "Una Carta desde la Costa",
+     "level": 1,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.0855,
+      0.7124,
+      0.114
+     ]
+    },
+    {
+     "page": 12,
+     "order": 1,
+     "kind": "paragraph",
+     "text": "Querida Ana, los barcos volvieron temprano esta mañana con las redes llenas de peces plateados. El puerto olía a sal y a brea.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.1402,
+      0.8934,
+      0.22
+     ]
+    },
+    {
+     "page": 12,
+     "order": 2,
+     "kind": "paragraph",
+     "text": "Después de comer subimos al faro. El farero nos enseñó la gran lente, que limpia cada tarde con un paño suave y un poco de vinagre.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.2474,
+      0.9075,
+      0.3559
+     ]
+    },
+    {
+     "page": 12,
+     "order": 3,
+     "kind": "paragraph",
+     "text": "Mañana tomamos el tren lento hacia el interior. Te escribiré de nuevo desde el valle, donde el río mueve el viejo molino.",
+     "level": null,
+     "rows": null,
+     "bbox": [
+      0.0648,
+      0.3833,
+      0.9044,
+      0.4632
+     ]
+    }
+   ]
+  }
+ ]
+}

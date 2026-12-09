@@ -17,14 +17,18 @@ NO_PADDLE_SCRIPT = textwrap.dedent(
     """
     import sys
     import scanscribe, scanscribe.api, scanscribe.cli, scanscribe.engine, scanscribe.output
-    import scanscribe.pages
+    import scanscribe.pages, scanscribe.results
     from scanscribe import *
     from scanscribe.cli import run
     from scanscribe.engine import load_engine
 
     code = run(["--help"], load_engine)
     unbound = [name for name in scanscribe.__all__ if name not in globals()]
-    leaked = [m for m in ("paddle", "paddleocr", "scanscribe.paddle_engine") if m in sys.modules]
+    engine_modules = (
+        "paddle", "paddleocr", "scanscribe.paddle_engine",
+        "torch", "torchvision", "transformers", "docling_core", "scanscribe.docling_engine",
+    )
+    leaked = [m for m in engine_modules if m in sys.modules]
     print("RESULT", code, unbound, leaked, file=sys.stderr)
     """
 )
@@ -39,17 +43,28 @@ def test_import_path_and_help_never_import_paddle() -> None:
 
 
 PUBLIC_API = [
+    "BBox",
+    "Block",
+    "BlockKind",
+    "DocumentEngine",
+    "DocumentEngineFactory",
+    "DocumentResult",
     "EngineFactory",
     "EngineMissingError",
     "IMAGE_EXTENSIONS",
     "InputError",
     "OcrEngine",
     "PageImage",
+    "PageResult",
     "PageSource",
     "ProgressCallback",
     "ScanscribeError",
     "UsageError",
+    "export_document",
+    "extract",
+    "extract_source",
     "format_pages",
+    "load_document_engine",
     "load_engine",
     "ocr_source",
     "open_source",
@@ -63,6 +78,24 @@ def test_all_is_exactly_the_public_api() -> None:
     assert len(set(scanscribe.__all__)) == len(scanscribe.__all__)
 
 
+def test_experimental_names_are_public_docling_names() -> None:
+    """The Docling names stay outside semver until Docling is supported (docling plan D9)."""
+    assert set(scanscribe.__all__) >= scanscribe.EXPERIMENTAL
+    assert {
+        "BBox",
+        "Block",
+        "BlockKind",
+        "DocumentEngine",
+        "DocumentEngineFactory",
+        "DocumentResult",
+        "PageResult",
+        "export_document",
+        "extract",
+        "extract_source",
+        "load_document_engine",
+    } == scanscribe.EXPERIMENTAL
+
+
 def test_main_exits_with_runs_code(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "argv", ["scanscribe", "--help"])
     with pytest.raises(SystemExit) as caught:
@@ -73,12 +106,32 @@ def test_main_exits_with_runs_code(monkeypatch: pytest.MonkeyPatch) -> None:
 CONFTEST = Path(__file__).with_name("conftest.py")
 
 
-@pytest.mark.parametrize(("leak", "expected"), [(True, 1), (False, 0)])
-def test_session_check_fails_a_run_that_imported_paddle(
-    pytester: pytest.Pytester, leak: bool, expected: int
+@pytest.mark.parametrize(
+    ("module", "leak", "model_tests", "expected"),
+    [
+        ("paddle", True, False, 1),
+        ("torch", True, False, 1),
+        ("docling_core", True, False, 1),
+        ("paddle", False, False, 0),
+        ("paddle", True, True, 1),
+        ("paddleocr", True, True, 1),
+    ],
+)
+def test_session_check_fails_a_run_that_imported_an_engine_package(
+    pytester: pytest.Pytester,
+    monkeypatch: pytest.MonkeyPatch,
+    module: str,
+    leak: bool,
+    model_tests: bool,
+    expected: int,
 ) -> None:
+    """With the model tests on, only the Docling stack is exempt; Paddle is still checked."""
+    if model_tests:
+        monkeypatch.setenv("SCANSCRIBE_MODEL_TESTS", "1")
+    else:
+        monkeypatch.delenv("SCANSCRIBE_MODEL_TESTS", raising=False)
     pytester.makeconftest(CONFTEST.read_text(encoding="utf-8"))
-    body = 'sys.modules["paddle"] = types.ModuleType("paddle")' if leak else "pass"
+    body = f'sys.modules["{module}"] = types.ModuleType("{module}")' if leak else "pass"
     pytester.makepyfile(
         f"""
         import sys, types
@@ -89,7 +142,7 @@ def test_session_check_fails_a_run_that_imported_paddle(
     )
     result = pytester.runpytest_subprocess()
     assert result.ret == expected
-    assert ("R13: the test run imported the real paddle" in result.stdout.str()) is leak
+    assert (f"R13: the test run imported the real {module}" in result.stdout.str()) is leak
 
 
 def test_version_matches_pyproject() -> None:

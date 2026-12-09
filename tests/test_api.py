@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 from conftest import FakeEngine, FakeFactory, FakePaddle, Fixtures
 
-from scanscribe import pages
 from scanscribe.api import ocr_source, transcribe
 from scanscribe.cli import run
 from scanscribe.engine import PageImage, UsageError, load_engine
@@ -143,23 +142,14 @@ def test_an_exception_from_on_page_stops_the_run_unchanged(fx: Fixtures) -> None
 
 
 def test_transcribe_closes_the_source_when_on_page_raises(
-    fx: Fixtures, monkeypatch: pytest.MonkeyPatch
+    fx: Fixtures, closed_sources: list[bool]
 ) -> None:
-    closed: list[bool] = []
-    original_close = pages.PdfSource.close
-
-    def close(self: pages.PdfSource) -> None:
-        closed.append(True)
-        original_close(self)
-
-    monkeypatch.setattr(pages.PdfSource, "close", close)
-
     def on_page(number: int, total: int) -> None:
         raise Stop
 
     with pytest.raises(Stop):
         transcribe(fx.pdf("book.pdf", [["red"], ["blue"]]), FakeEngine(), on_page=on_page)
-    assert closed
+    assert closed_sources
 
 
 def test_pages_are_split_with_the_sources_columns(fx: Fixtures) -> None:

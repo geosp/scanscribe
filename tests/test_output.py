@@ -9,7 +9,9 @@ from typing import Any
 
 import pytest
 
-from scanscribe.output import default_output_path, format_pages, write_atomic
+from scanscribe.engine import UsageError
+from scanscribe.output import default_output_path, export_document, format_pages, write_atomic
+from scanscribe.results import Block, DocumentResult, PageResult
 
 # --- Format (R3) -------------------------------------------------------------------------
 
@@ -124,3 +126,41 @@ def test_failed_cleanup_keeps_the_original_error(
     monkeypatch.setattr(os, "unlink", fail_unlink)
     with pytest.raises(OSError, match="No space left on device"):
         write_atomic(tmp_path / "out.txt", "text")
+
+
+# --- export_document (docling plan D3) ----------------------------------------------------
+
+
+def _document() -> DocumentResult:
+    header = Block(kind="page_header", text="Chapter 1", order=0)
+    heading = Block(kind="heading", text="Title", order=1, level=1)
+    table = Block(kind="table", text="a b\nc d", order=2, rows=(("a", "b"), ("c", "d")))
+    picture = Block(kind="picture", text="", order=3)
+    footer = Block(kind="page_footer", text="7", order=4)
+    return DocumentResult(
+        engine="docling",
+        model_revision="abc",
+        pages=(
+            PageResult(1, (header, heading, table, picture, footer)),
+            PageResult(2, truncated=True),
+            PageResult(3, (Block(kind="paragraph", text="Last words.", order=0),)),
+        ),
+    )
+
+
+def test_export_text_is_page_marked_block_text_in_reading_order() -> None:
+    assert export_document(_document(), "text") == (
+        "--- Page 1 ---\nChapter 1\nTitle\na b\nc d\n7\n\n"
+        "--- Page 2 ---\n\n\n"
+        "--- Page 3 ---\nLast words."
+    )
+
+
+def test_export_text_is_the_default_and_reuses_format_pages() -> None:
+    lines = [["Chapter 1", "Title", "a b", "c d", "7"], [], ["Last words."]]
+    assert export_document(_document()) == format_pages(lines)
+
+
+def test_export_rejects_an_unknown_format() -> None:
+    with pytest.raises(UsageError, match="unknown format"):
+        export_document(_document(), "pdf")
