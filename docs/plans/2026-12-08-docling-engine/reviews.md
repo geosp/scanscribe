@@ -277,3 +277,10 @@ Model tests on `gpu:0` (RTX 3060) pass (6). The owner accepted ADR-0004 on 2026-
 session (F165). No manual OCR check on real input: this phase doesn't change OCR behavior, and the
 owner dropped real-page scoring. The `v0.3.0` tag command is in the PR description (task 2.6).
 All four phases are done; the plan is `implemented`.
+
+## 2026-12-09 · ADR review
+ADRs in force reviewed: ADR-0002 (public API under semver), ADR-0003 (MCP server in its own
+repository), ADR-0004 (two engine interfaces, experimental names, batch cancellation; supersedes
+ADR-0001). ADR-0004 already records D1, D5, D6's cancellation, D9 and D11. Created: ADR-0005, for
+D2 (own result types; the JSON export versioned by `schema_version`), confirmed by the owner. D3,
+D4, D7, D8 and D10 are tactical or recorded in `AGENTS.md` and the decision log: no ADR needed.
