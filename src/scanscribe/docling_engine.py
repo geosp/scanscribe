@@ -12,7 +12,7 @@ import contextlib
 import re
 import sys
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
 import torch
 import torchvision  # noqa: F401  # Transformers imports it lazily; a missing one gets the R3 hint here.
@@ -63,6 +63,9 @@ _KINDS: dict[str, BlockKind] = {
 
 _GPU_NAME = re.compile(r"gpu(?::(\d+))?")
 
+_LAYERS = {ContentLayer.BODY, ContentLayer.FURNITURE}
+"""Body and furniture (page headers and footers): blocks, Markdown and HTML all cover both."""
+
 
 def resolve_device(requested: str | None) -> str:
     """`--device` when given, else `gpu:0`; `gpu` is `gpu:0`; any other name but a visible `gpu:N`
@@ -111,8 +114,7 @@ def blocks_from(doc: Any) -> tuple[Block, ...]:
     unnamed item without text is dropped. Levels, cells and boxes come only from the model (R8).
     """
     blocks: list[Block] = []
-    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
-    for item, _depth in doc.iterate_items(included_content_layers=layers):
+    for item, _depth in doc.iterate_items(included_content_layers=_LAYERS):
         label = str(getattr(item, "label", "")).split(".")[-1].lower()
         text = str(getattr(item, "text", "") or "")
         kind = _KINDS.get(label, "paragraph" if text else None)
@@ -136,13 +138,36 @@ def blocks_from(doc: Any) -> tuple[Block, ...]:
     return tuple(blocks)
 
 
-def decode(doclang: str) -> tuple[Block, ...] | None:
-    """The page's blocks, or None when docling-core can't decode the output (R11, R23).
+class Decoded(NamedTuple):
+    """One page's blocks and its Markdown and HTML as docling-core renders them (D2)."""
 
-    Any error while decoding or reading the decoded items counts: one bad page never ends a run.
+    blocks: tuple[Block, ...]
+    markdown: str
+    html: str
+
+
+def render(doc: Any) -> tuple[str, str]:
+    """One decoded page as Markdown and as the HTML fragment inside docling-core's `<body>`.
+
+    docling-core renders only the body layer unless told otherwise, and wraps its HTML in a whole
+    document with a head and a stylesheet; the exporter writes its own head (notes.md#d2).
+    """
+    markdown = doc.export_to_markdown(included_content_layers=_LAYERS)
+    page = doc.export_to_html(included_content_layers=_LAYERS)
+    start = page.index("<body>") + len("<body>")
+    end = page.rindex("</body>")
+    return markdown, page[start:end].strip()
+
+
+def decode(doclang: str) -> Decoded | None:
+    """The page decoded and rendered, or None when docling-core can't do it (R11, R23).
+
+    Any error while decoding, reading the decoded items or rendering them counts: one bad page
+    never ends a run.
     """
     try:
-        return blocks_from(DocLangDocDeserializer().deserialize_str(doclang))
+        doc = DocLangDocDeserializer().deserialize_str(doclang)
+        return Decoded(blocks_from(doc), *render(doc))
     except Exception:
         return None
 
@@ -255,11 +280,13 @@ class DoclingEngine:
                 outputs = self._generate([images[n] for n in numbers], fine)
                 for number, (doclang, count) in zip(numbers, outputs, strict=True):
                     truncated = count >= TOKEN_CAP
-                    blocks = decode(doclang)
+                    decoded = decode(doclang)
                     results[number] = PageResult(
                         number=number,
-                        blocks=blocks or (),
+                        blocks=decoded.blocks if decoded else (),
                         truncated=truncated,
-                        decode_error=blocks is None and not truncated,
+                        decode_error=decoded is None and not truncated,
+                        markdown=decoded.markdown if decoded else None,
+                        html=decoded.html if decoded else None,
                     )
         return [results[number] for number, _array in pages]

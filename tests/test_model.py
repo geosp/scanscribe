@@ -105,7 +105,9 @@ def test_a_short_page_batched_with_a_capped_page_keeps_its_text(
     assert len(results) == 2
     assert results[1 - short].truncated
     assert (results[short].truncated, results[short].decode_error) == (False, False)
-    assert results[short].blocks == adapter.decode(full[short][0])
+    decoded = adapter.decode(full[short][0])
+    assert decoded is not None
+    assert results[short].blocks == decoded.blocks
 
 
 def test_the_cli_runs_offline_with_the_cached_model(two_pages: Path, tmp_path: Path) -> None:

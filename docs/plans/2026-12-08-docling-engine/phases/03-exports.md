@@ -22,7 +22,7 @@ downstream tools.
 
 ### 1. Exports
 
-- [ ] 1.1 Fill each page's `markdown` and `html` in the Docling adapter: render the decoded page
+- [x] 1.1 Fill each page's `markdown` and `html` in the Docling adapter: render the decoded page
   with docling-core, page headers and footers included, and keep only the fragment inside
   `<body>` for `html` (D2, notes.md#d2). A render failure makes the page a `decode_error`, as any
   error reading the decoded page does. Verify: fake-Docling tests that both strings reach the

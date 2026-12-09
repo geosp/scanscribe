@@ -368,6 +368,10 @@ class FakeDocling:
     """Colors whose output the decoder rejects with ValueError."""
     crash: set[str] = field(default_factory=set)
     """Colors whose decoded document raises KeyError while its items are read."""
+    render_fail: set[str] = field(default_factory=set)
+    """Colors whose decoded document raises ValueError while rendered as Markdown."""
+    no_body: set[str] = field(default_factory=set)
+    """Colors whose rendered HTML has no `<body>`."""
     tokenizer_pad: int | None = PAD
     """The tokenizer's `pad_token_id`."""
     filler: int = PAD
@@ -560,6 +564,21 @@ def _docling_modules(state: FakeDocling) -> dict[str, types.ModuleType]:
             yield item("code", "x = 1", prov=[]), 1
             yield item("picture", "", prov=[]), 1
             yield item("text", self.color, prov=[]), 1
+
+        def export_to_markdown(self, included_content_layers: set[FakeContentLayer]) -> str:
+            assert included_content_layers == {FakeContentLayer.BODY, FakeContentLayer.FURNITURE}
+            if self.color in state.render_fail:
+                raise ValueError("cannot render")
+            return f"x = 1\n\n<!-- image -->\n\n{self.color}"
+
+        def export_to_html(self, included_content_layers: set[FakeContentLayer]) -> str:
+            # docling-core 2.110.0 renders a whole document; the adapter keeps the body.
+            assert included_content_layers == {FakeContentLayer.BODY, FakeContentLayer.FURNITURE}
+            page = f"<div class='page'>\n<p>{self.color}</p>\n</div>"
+            if self.color in state.no_body:
+                return page
+            head = "<!DOCTYPE html>\n<html>\n<head>\n<style>body { margin: 0 }</style>\n</head>"
+            return f"{head}\n<body>\n{page}\n</body>\n</html>"
 
     class Deserializer:
         def deserialize_str(self, text: str) -> Doc:
