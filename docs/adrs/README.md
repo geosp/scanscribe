@@ -8,4 +8,4 @@ ADRs record decisions that should outlive the plan that made them. `impl-plan` p
 - [ADR-0001](0001-ocr-engine-behind-an-interface.md): keep the OCR engine behind an interface and import it only when OCR starts.
 - [ADR-0002](0002-public-library-api.md): the public library API is exactly `scanscribe.__all__`, versioned with semver from `v0.1.0`.
 - [ADR-0003](0003-mcp-server-in-a-separate-repository.md): the MCP server lives in a separate `scanscribe-mcp` repository that pins a scanscribe tag.
-- [ADR-0004](0004-second-engine-and-experimental-api.md) (proposed): two engine interfaces, experimental public names and batch-level cancellation; supersedes ADR-0001 and amends ADR-0002.
+- [ADR-0004](0004-second-engine-and-experimental-api.md): two engine interfaces, experimental public names and batch-level cancellation; supersedes ADR-0001 and amends ADR-0002.

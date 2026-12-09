@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
 supersedes: ADR-0001
 plan: docs/plans/2026-12-08-docling-engine
