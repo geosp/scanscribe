@@ -8,10 +8,13 @@ when page N starts: the scanscribe CLI itself, or the phase 01 prototype script.
   the first render), with the weights already cached.
 - **Warm rate:** all N pages divided by (wall time - cold load), so it holds when pages are
   generated in batches and their progress lines arrive in groups (plan R17, D6).
-- **Peak RAM:** the largest resident set of any process in the command's tree.
+- **Peak RAM:** the largest resident set of any child process that was waited for
+  (`RUSAGE_CHILDREN`): the command, its descendants that were reaped, and the nvidia-smi polls,
+  which are far smaller. A descendant nobody waited for is not counted.
 - **Peak VRAM:** the largest sum of GPU memory over the command's process tree, polled every
-  0.2 s with nvidia-smi ("n/a" without it).
-The command's stderr is passed through; its stdout is left alone. It prints only numbers.
+  0.2 s with nvidia-smi ("n/a" without it). Polling makes it a lower bound.
+The command's stderr is passed through; its stdout is left alone. It prints only numbers. When the
+command fails, the row shows its exit code and no rates, since the run did not finish.
 """
 
 from __future__ import annotations
@@ -100,13 +103,19 @@ def main(command: list[str]) -> int:
     peak_rss_mib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024
     pages = max(page_times, default=0)
     cold = page_times.get(1)
-    warm = pages / (end - cold) if cold is not None and end > cold else None
+    ok = code == 0
+    warm = pages / (end - cold) if ok and cold is not None and end > cold else None
+    if not ok:
+        cold = None
     print(f"exit code: {code}", file=sys.stderr)
-    print("| Device | Pages | Wall s | Cold load s | Warm pages/s | Peak RAM GiB | Peak VRAM GiB |")
-    print("| --- | --- | --- | --- | --- | --- | --- |")
+    print(
+        "| Device | Exit | Pages | Wall s | Cold load s | Warm pages/s | Peak RAM GiB "
+        "| Peak VRAM GiB |"
+    )
+    print("| --- | --- | --- | --- | --- | --- | --- | --- |")
     vram = f"{poller.peak_mib / 1024:.2f}" if poller.available else "n/a"
     print(
-        f"| {device} | {pages} | {end:.1f} | {'n/a' if cold is None else f'{cold:.1f}'} | "
+        f"| {device} | {code} | {pages} | {end:.1f} | {'n/a' if cold is None else f'{cold:.1f}'} | "
         f"{'n/a' if warm is None else f'{warm:.2f}'} | {peak_rss_mib / 1024:.2f} | {vram} |"
     )
     return code

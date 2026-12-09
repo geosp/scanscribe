@@ -16,7 +16,7 @@ from pathlib import Path
 from docling_core.types.doc import DoclingDocument
 
 sys.path.insert(0, str(Path(__file__).parent))
-from prototype import REVISION, blocks_from  # noqa: E402
+from prototype import REVISION, blocks_from, text_format  # noqa: E402
 
 
 def main() -> int:
@@ -28,16 +28,15 @@ def main() -> int:
     args = parser.parse_args()
     doc = DoclingDocument.load_from_json(args.result)
     pages = [
-        {"number": n, "truncated": False, "blocks": blocks_from(doc, n, page_no=n)}
+        {
+            "number": n,
+            "truncated": False,
+            "decode_error": False,
+            "blocks": blocks_from(doc, n, page_no=n),
+        }
         for n in range(1, args.pages + 1)
     ]
-    args.text.write_text(
-        "\n\n".join(
-            f"--- Page {p['number']} ---\n" + "\n".join(b["text"] for b in p["blocks"])
-            for p in pages
-        ),
-        "utf-8",
-    )
+    args.text.write_text(text_format(pages), "utf-8")
     document = {
         "schema_version": 1,
         "engine": "docling-converter",

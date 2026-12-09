@@ -3,13 +3,14 @@
 Run it in a throwaway environment that holds the model stack and scanscribe's base install
 (notes.md#upstream-facts-to-verify), never in the project's locked environment:
 
-    python prototype.py <input> --device cuda|cpu [--cap 8192] [--batch 1] \
+    python prototype.py <input> --device cuda [--cap 8192] [--batch 1] \
         [--text out.txt] [--json out.json]
 
 It opens the input with scanscribe's `open_source` (check-first, 200 DPI, one column), runs the
 density router and greedy generation per page, decodes DocLang with docling-core, and writes the
 text and JSON formats frozen in notes.md#d2. Like the CLI, it prints `Using device:` and
-`Processing page N...` on stderr, so measure.py can time it, and one line per truncated page.
+`Processing page N...` on stderr, so measure.py can time it, and one line per truncated or
+undecodable page (R18, R23). Docling is GPU-only (D8), so `--device` takes only `cuda`.
 With `--batch K`, pages are generated K at a time, grouped by route. `--force-cap` suppresses the
 end token so every page runs to the cap, which times the worst case (D6).
 """
@@ -30,7 +31,7 @@ from docling_core.types.doc.base import CoordOrigin
 from PIL import Image
 from transformers import AutoModelForImageTextToText, AutoProcessor
 
-from scanscribe import open_source
+from scanscribe import format_pages, open_source
 
 MODEL = "ibm-granite/granite-docling-v2-500m"
 REVISION = "5c755096c2bda47ca448794fb842f758dd959a58"
@@ -131,11 +132,12 @@ def blocks_from(
     for item, _depth in doc.iterate_items(included_content_layers=layers, page_no=page_no):
         label = str(getattr(item, "label", ""))
         label = label.split(".")[-1].lower()
-        kind = KINDS.get(label)
+        text = getattr(item, "text", "") or ""
+        # A label D2 doesn't name (code, reference, checkbox_*) keeps its text as a paragraph.
+        kind = KINDS.get(label, "paragraph" if text else None)
         if kind is None:
             continue
         rows = None
-        text = getattr(item, "text", "") or ""
         if kind == "table":
             rows = [[cell.text for cell in row] for row in item.data.grid]
             text = "\n".join(" ".join(row) for row in rows)
@@ -167,18 +169,25 @@ def blocks_from(
 
 
 def decode(doclang: str, number: int) -> list[dict[str, Any]] | None:
-    """The page's blocks, or None when docling-core can't decode the output (R11 fallback)."""
+    """The page's blocks, or None when docling-core can't decode the output (R11, R23).
+
+    Any error from decoding or from reading the decoded items counts, not only `ValueError`.
+    """
     try:
-        doc = DocLangDocDeserializer().deserialize_str(doclang)
-    except ValueError:
+        return blocks_from(DocLangDocDeserializer().deserialize_str(doclang), number)
+    except Exception:
         return None
-    return blocks_from(doc, number)
+
+
+def text_format(pages: list[dict[str, Any]]) -> str:
+    """The text format (D3): `format_pages` over each page's block texts, in reading order."""
+    return format_pages([[b["text"] for b in p["blocks"]] for p in pages])
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path)
-    parser.add_argument("--device", choices=["cuda", "cpu"], required=True)
+    parser.add_argument("--device", choices=["cuda"], default="cuda")
     parser.add_argument("--cap", type=int, default=8192)
     parser.add_argument("--batch", type=int, default=1)
     parser.add_argument("--dpi", type=int, default=200)
@@ -192,7 +201,7 @@ def main() -> int:
 
     with open_source(args.input, dpi=args.dpi, columns=1) as source:
         engine = Prototype(args.device, args.cap, args.force_cap)
-        log(f"Using device: {'gpu:0' if args.device == 'cuda' else 'cpu'}")
+        log("Using device: gpu:0")
         total = len(source)
         images = iter(source.images())
         pages: list[dict[str, Any]] = []
@@ -217,10 +226,18 @@ def main() -> int:
                 ):
                     truncated = count >= args.cap
                     blocks = decode(doclang, page_number)
+                    decode_error = blocks is None and not truncated
                     if truncated:
                         log(f"Page {page_number} was cut off at the token cap.")
+                    elif decode_error:
+                        log(f"Page {page_number} could not be decoded.")
                     pages.append(
-                        {"number": page_number, "truncated": truncated, "blocks": blocks or []}
+                        {
+                            "number": page_number,
+                            "truncated": truncated,
+                            "decode_error": decode_error,
+                            "blocks": blocks or [],
+                        }
                     )
                     stats.append(
                         {
@@ -236,13 +253,7 @@ def main() -> int:
     pages.sort(key=lambda p: p["number"])
     stats.sort(key=lambda s: s["page"])
     if args.text:
-        args.text.write_text(
-            "\n\n".join(
-                f"--- Page {p['number']} ---\n" + "\n".join(b["text"] for b in p["blocks"])
-                for p in pages
-            ),
-            "utf-8",
-        )
+        args.text.write_text(text_format(pages), "utf-8")
     if args.json:
         document = {
             "schema_version": 1,
