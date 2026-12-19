@@ -18,8 +18,8 @@ Plans in [docs/plans/](../plans/README.md) are reviewed with Skill Central's `de
    - one summary per round from [template.md](template.md): `docs/reviews/<plan-folder>/<review>-<round>.md`. It is the provenance record: inputs, `commit_sha`, reviewers, findings and verdict.
 5. **Verdict.**
    - **FAIL** if any Blocker is open or any reviewer did not complete.
-   - Every Major is fixed or contested with evidence before a PASS.
-   - Nits do not block.
+   - Every Major is fixed, contested with evidence, or accepted or deferred by the owner before a PASS.
+   - Minors and Nits do not block.
 6. **No fixing by reviewers.** Reviewers never change the work. The coordinator applies fixes, then starts new fresh reviewers for the re-check, or labels the round a targeted follow-up.
 7. **One subagent at a time.** See the token budget below.
 8. **No book text.** Reviewers, reports and PR descriptions never quote book content. Describe inputs instead ("a 12-page two-column Spanish scan").
